@@ -1,4 +1,4 @@
-"""Convert the Remondis Contamination Dataset (CC BY 4.0) into a YOLO **test set** of real bin contents.
+"""Convert the Remondis Contamination Dataset (CC BY 4.0) to YOLO: real bin contents, plastic bags boxed.
 
 Download the zip yourself (about 400 MB, put it on a drive with room), then:
     python -m ml.get_remondis --zip "C:/path/to/rcd.zip"
@@ -14,7 +14,9 @@ and about 2,000 show an empty hopper. We keep one frame per near-identical group
 Labels are KITTI text files: one line per box, `type truncated occluded alpha left top right bottom ...`
 in pixels. We only need the type and the four box numbers.
 
-This source is TEST ONLY: ml/build_dataset.py never puts it in train or val.
+Every frame gets a recording session (session_of), written to sources.csv as `group`.
+ml/build_dataset.py holds out the LAST session of each kind as the test set `test_bins`
+and trains on the earlier ones, so no test session is ever trained on (split by time).
 
 Output (gitignored):
     ml/data/public/remondis/yolo/images/remondis_train_0.jpg
@@ -27,6 +29,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import re
 import shutil
 import zipfile
 from collections import Counter
@@ -38,6 +41,26 @@ from app.classes import CLASSES
 from ml.coco2yolo import ImageLabels, Mapping, cap_background, coco_to_yolo_box, load_mapping
 
 PARTS = {"training/image_2": "train", "val/image": "val"}   # folder in the zip -> name prefix
+
+
+def session_of(file_name: str) -> str:
+    """Which recording session a frame came from, read from its file name.
+
+    vlcsnap-2022-08-06-16h07m33s654.jpg  -> video_2022-08-06_16h    (video snapshots, by hour)
+    remondis_1-2022-07-19-08-12-45.jpg   -> truck1_2022-07-19_08h   (one truck's camera, by hour)
+    937.jpg                              -> clips_09                (original set: blocks of 100;
+                                                                     neighbouring numbers are one clip)
+    """
+    m = re.match(r"vlcsnap-(\d{4}-\d\d-\d\d)-(\d\d)h", file_name)
+    if m:
+        return f"video_{m.group(1)}_{m.group(2)}h"
+    m = re.match(r"remondis_(\d+)-(\d{4}-\d\d-\d\d)-(\d\d)-", file_name)
+    if m:
+        return f"truck{m.group(1)}_{m.group(2)}_{m.group(3)}h"
+    m = re.fullmatch(r"(\d+)\.jpg", file_name)
+    if m:
+        return f"clips_{int(m.group(1)) // 100:02d}"
+    raise ValueError(f"can't tell the recording session of {file_name!r}")
 
 
 def kitti_to_yolo(text: str, img_w: int, img_h: int, mapping: Mapping) -> list[str]:
@@ -123,11 +146,12 @@ def main(argv: list[str] | None = None) -> int:
         src, new, lines, _ = frames[item.image_id]
         (out / "images" / f"{new}.jpg").write_bytes(z.read(src))
         (out / "labels" / f"{new}.txt").write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
-        rows.append([f"{new}.jpg", "Remondis Contamination Dataset", PurePosixPath(src).name,
+        original = PurePosixPath(src).name
+        rows.append([f"{new}.jpg", "Remondis Contamination Dataset", original, session_of(original),
                      mapping.meta["source"], mapping.meta["license"], mapping.meta["license_url"]])
     with (out / "sources.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["image", "dataset", "original_file", "url", "license", "license_url"])
+        w.writerow(["image", "dataset", "original_file", "group", "url", "license", "license_url"])
         w.writerows(sorted(rows))
 
     boxes = Counter(CLASSES[int(line.split()[0])] for item in items for line in item.lines)

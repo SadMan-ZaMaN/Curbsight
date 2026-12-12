@@ -5,7 +5,8 @@
     python -m ml.build_dataset --exclude mendeley   # leave a public source out (for comparisons)
 
 Where each source goes (each source is a folder with images/ and labels/ side by side):
-  remondis   real bin contents (truck hopper cameras)  -> test_bins only: never trained on
+  remondis   real bin contents (truck hopper cameras)  -> its last recording sessions -> test_bins,
+                                                          the rest 90% train / 10% val
   taco       litter photos                             -> 3 whole photo sessions -> test_public,
                                                           the rest 90% train / 10% val
   mendeley   synthetic                                 -> train only: never used to score
@@ -38,12 +39,18 @@ from app.classes import CLASSES
 SPLITS = ("train", "val", "test_bins", "test_public", "test_own")
 TEST_SPLITS = tuple(s for s in SPLITS if s.startswith("test"))
 
-TEST_ONLY = {"remondis": "test_bins"}   # real bin contents: only ever used to score
 TRAIN_ONLY = {"mendeley"}               # synthetic: may help learning, never used to score
-# Whole photo sessions held out for testing, so near-identical shots can't sit in both train
-# and test. These three were picked because together they hold the most classes:
-# film, foam, rope, soiled paper, glass and a little food and clothing.
-HOLD_OUT = {"taco": ("batch_3", "batch_4", "batch_9")}
+# Whole recording sessions held out for testing, so near-identical shots can't sit in both
+# train and test. The rest of the source is split 90/10 into train and val.
+HOLD_OUT = {
+    # TACO photo sessions: these three together hold the most classes
+    # (film, foam, rope, soiled paper, glass, a little food and clothing).
+    "taco": ("test_public", ("batch_3", "batch_4", "batch_9")),
+    # Remondis: the LAST session of each kind (split by time). 431 frames, 1,156 bag boxes.
+    # The two truck hours have no bags: they measure false alarms on an empty hopper.
+    "remondis": ("test_bins", ("video_2022-08-06_16h", "truck1_2022-07-19_09h", "truck1_2022-07-19_10h",
+                               "clips_09", "clips_10", "clips_11")),
+}
 
 
 def public_split(stems: list[str], val_frac: float, seed: int = 0) -> dict[str, str]:
@@ -58,15 +65,13 @@ def public_split(stems: list[str], val_frac: float, seed: int = 0) -> dict[str, 
 
 def split_for(source: str, stems: list[str], groups: dict[str, str], val_frac: float,
               seed: int = 0) -> dict[str, str]:
-    """Stem -> split for one public source, following TEST_ONLY, TRAIN_ONLY and HOLD_OUT."""
-    if source in TEST_ONLY:
-        return {s: TEST_ONLY[source] for s in stems}
+    """Stem -> split for one public source, following TRAIN_ONLY and HOLD_OUT."""
     if source in TRAIN_ONLY:
         return {s: "train" for s in stems}
-    held = set(HOLD_OUT.get(source, ()))
-    test = [s for s in stems if groups.get(s) in held]
-    split = public_split([s for s in stems if s not in set(test)], val_frac, seed)
-    split.update({s: "test_public" for s in test})
+    test_split, held = HOLD_OUT.get(source, ("", ()))
+    test = {s for s in stems if groups.get(s) in set(held)}
+    split = public_split([s for s in stems if s not in test], val_frac, seed)
+    split.update({s: test_split for s in test})
     return split
 
 
@@ -80,8 +85,9 @@ def read_own_split(path: Path) -> dict[str, str]:
 def read_sources(src: Path) -> tuple[dict[str, list[str]], dict[str, str]]:
     """From a source's sources.csv: stem -> [dataset, license], and stem -> group.
 
-    The group is the folder of the original file (TACO: 'batch_3/000012.jpg' -> 'batch_3'),
-    or '' when the original file has no folder.
+    The group is the `group` column when the source writes one (Remondis: its recording
+    session), else the folder of the original file (TACO: 'batch_3/000012.jpg' -> 'batch_3'),
+    else ''.
     """
     p = src / "sources.csv"
     if not p.exists():
@@ -92,7 +98,7 @@ def read_sources(src: Path) -> tuple[dict[str, list[str]], dict[str, str]]:
             stem = Path(r["image"]).stem
             licenses[stem] = [r["dataset"], r["license"]]
             original = r.get("original_file", "")
-            groups[stem] = original.rsplit("/", 1)[0] if "/" in original else ""
+            groups[stem] = r.get("group") or (original.rsplit("/", 1)[0] if "/" in original else "")
     return licenses, groups
 
 

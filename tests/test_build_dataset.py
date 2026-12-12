@@ -84,7 +84,13 @@ def write_sources(folder, originals):
 
 def test_sources_go_where_their_role_says(tmp_path):
     pub = tmp_path / "public"
-    make_source(pub / "remondis" / "yolo", ["remondis_train_1", "remondis_val_2"])
+    rem = {f"remondis_train_{i}": ("video_2022-08-06_16h" if i < 3 else "video_2022-08-06_13h") for i in range(10)}
+    make_source(pub / "remondis" / "yolo", list(rem))
+    with (pub / "remondis" / "yolo" / "sources.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["image", "dataset", "original_file", "group", "url", "license", "license_url"])
+        for stem, group in rem.items():
+            w.writerow([f"{stem}.jpg", "Remondis", "x.jpg", group, "u", "CC BY 4.0", "l"])
     make_source(pub / "mendeley" / "yolo", [f"mendeley_{i:06d}" for i in range(10)])
     taco = {f"taco_{i:04d}": f"batch_{1 if i < 10 else 3}/{i:06d}.jpg" for i in range(14)}
     make_source(pub / "taco" / "yolo", list(taco))
@@ -95,7 +101,8 @@ def test_sources_go_where_their_role_says(tmp_path):
     def names(split):
         return sorted(p.stem for p in (out / "images" / split).glob("*.jpg"))
 
-    assert names("test_bins") == ["remondis_train_1", "remondis_val_2"]          # test only
+    assert names("test_bins") == ["remondis_train_0", "remondis_train_1", "remondis_train_2"]  # the held-out session
+    assert len([n for n in names("train") + names("val") if n.startswith("remondis")]) == 7       # earlier sessions train
     assert all(n.startswith("mendeley") is False for n in names("val") + names("test_public"))  # train only
     assert len([n for n in names("train") if n.startswith("mendeley")]) == 10
     assert names("test_public") == [f"taco_{i:04d}" for i in range(10, 14)]   # the whole batch_3 session

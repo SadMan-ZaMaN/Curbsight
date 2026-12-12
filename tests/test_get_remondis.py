@@ -8,7 +8,7 @@ from PIL import Image
 
 from app.classes import CLASSES
 from ml.coco2yolo import Mapping
-from ml.get_remondis import dhash, keep_distinct, kitti_to_yolo, main
+from ml.get_remondis import dhash, keep_distinct, kitti_to_yolo, main, session_of
 
 BAGS = Mapping(to_class={"plastic_bag": "plastic_film"}, background=set(), drop_image=set())
 
@@ -70,4 +70,20 @@ def test_main_on_a_tiny_zip(tmp_path):
     assert sorted(p.name for p in (out / "images").iterdir()) == ["remondis_train_0.jpg", "remondis_val_7.jpg"]
     assert (out / "labels" / "remondis_val_7.txt").read_text(encoding="utf-8").startswith(
         str(CLASSES.index("plastic_film")))
-    assert "CC BY 4.0" in (out / "sources.csv").read_text(encoding="utf-8")
+    csv_text = (out / "sources.csv").read_text(encoding="utf-8")
+    assert "CC BY 4.0" in csv_text and ",clips_00," in csv_text
+
+
+@pytest.mark.parametrize("name, session", [
+    ("vlcsnap-2022-08-06-16h07m33s654.jpg", "video_2022-08-06_16h"),
+    ("remondis_1-2022-07-19-08-12-45.jpg", "truck1_2022-07-19_08h"),
+    ("937.jpg", "clips_09"),
+    ("12.jpg", "clips_00"),
+])
+def test_session_is_read_from_the_file_name(name, session):
+    assert session_of(name) == session
+
+
+def test_unknown_file_name_has_no_session():
+    with pytest.raises(ValueError):
+        session_of("IMG_0001.jpg")

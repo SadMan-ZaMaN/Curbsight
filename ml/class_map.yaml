@@ -212,7 +212,8 @@ mendeley:
 
 remondis:
   # Remondis Contamination Dataset (RCD): frames from cameras in collection-truck hoppers,
-  # i.e. real bin contents after tipping. TEST ONLY: never trained on (ml/build_dataset.py).
+  # i.e. real bin contents after tipping. Its last recording sessions are the test set
+  # test_bins; the earlier ones train (ml/build_dataset.py, HOLD_OUT).
   # One label, "plastic_bag", covers loose film AND tied full bags. Our scheme splits those
   # (plastic_film vs bagged_material), but no training source has bagged_material yet, so the
   # model can only answer plastic_film: we score this set as plastic_film for now.
