@@ -5,7 +5,7 @@ import csv
 import yaml
 
 from app.classes import CLASSES
-from ml.build_dataset import main, public_split
+from ml.build_dataset import main, public_split, split_for
 
 
 def make_source(folder, stems, line="0 0.5 0.5 0.2 0.2"):
@@ -55,13 +55,13 @@ def test_public_only_build_has_no_test_split(tmp_path):
         assert (out / "labels" / "train" / f"{img.stem}.txt").exists()
 
 
-def test_own_photos_follow_the_locked_split_and_alone_make_test(tmp_path):
+def test_own_photos_follow_the_locked_split_into_test_own(tmp_path):
     out = run(tmp_path, with_own=True)
-    assert yaml.safe_load((out / "data.yaml").read_text(encoding="utf-8"))["test"] == "images/test"
-    test_imgs = sorted(p.name for p in (out / "images" / "test").glob("*.jpg"))
-    assert test_imgs == ["own_recycling_b.jpg"]                  # only our own photos are tested
+    assert yaml.safe_load((out / "data.yaml").read_text(encoding="utf-8"))["test"] == ["images/test_own"]
+    test_imgs = sorted(p.name for p in (out / "images" / "test_own").glob("*.jpg"))
+    assert test_imgs == ["own_recycling_b.jpg"]
     assert (out / "images" / "val" / "own_organics_c.jpg").exists()
-    assert (out / "labels" / "test" / "own_recycling_b.txt").read_text(encoding="utf-8") == ""  # clean image kept
+    assert (out / "labels" / "test_own" / "own_recycling_b.txt").read_text(encoding="utf-8") == ""  # clean image kept
 
 
 def test_exclude_leaves_a_public_source_out(tmp_path):
@@ -72,3 +72,41 @@ def test_exclude_leaves_a_public_source_out(tmp_path):
                  "--exclude", "mendeley"]) == 0
     names = [p.name for p in out.glob("images/*/*.jpg")]
     assert sorted(names) == ["taco_0001.jpg", "taco_0002.jpg"]
+
+
+def write_sources(folder, originals):
+    with (folder / "sources.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["image", "dataset", "original_file", "url", "license", "license_url"])
+        for stem, original in originals.items():
+            w.writerow([f"{stem}.jpg", "TACO", original, "u", "CC BY 4.0", "l"])
+
+
+def test_sources_go_where_their_role_says(tmp_path):
+    pub = tmp_path / "public"
+    make_source(pub / "remondis" / "yolo", ["remondis_train_1", "remondis_val_2"])
+    make_source(pub / "mendeley" / "yolo", [f"mendeley_{i:06d}" for i in range(10)])
+    taco = {f"taco_{i:04d}": f"batch_{1 if i < 10 else 3}/{i:06d}.jpg" for i in range(14)}
+    make_source(pub / "taco" / "yolo", list(taco))
+    write_sources(pub / "taco" / "yolo", taco)
+    out = tmp_path / "merged"
+    assert main(["--public", str(pub), "--out", str(out), "--own-split", str(tmp_path / "none.csv")]) == 0
+
+    def names(split):
+        return sorted(p.stem for p in (out / "images" / split).glob("*.jpg"))
+
+    assert names("test_bins") == ["remondis_train_1", "remondis_val_2"]          # test only
+    assert all(n.startswith("mendeley") is False for n in names("val") + names("test_public"))  # train only
+    assert len([n for n in names("train") if n.startswith("mendeley")]) == 10
+    assert names("test_public") == [f"taco_{i:04d}" for i in range(10, 14)]   # the whole batch_3 session
+    cfg = yaml.safe_load((out / "data.yaml").read_text(encoding="utf-8"))
+    assert cfg["test"] == ["images/test_bins", "images/test_public"]
+
+
+def test_held_out_session_never_leaks_into_train_or_val():
+    stems = [f"t{i}" for i in range(30)]
+    groups = {s: ("batch_9" if i % 3 == 0 else "batch_1") for i, s in enumerate(stems)}
+    split = split_for("taco", stems, groups, val_frac=0.2)
+    held = {s for s in stems if groups[s] == "batch_9"}
+    assert {s for s, v in split.items() if v == "test_public"} == held
+    assert all(split[s] in ("train", "val") for s in stems if s not in held)

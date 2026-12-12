@@ -1,19 +1,24 @@
 """Merge every labeled source into ONE YOLO dataset that training can read.
 
-    python -m ml.build_dataset            # public data only (baseline), plus own photos if split
+    python -m ml.build_dataset            # all public sources, plus own photos once they are split
     python -m ml.build_dataset --zip      # also make ml/data/curbsight_yolo.zip for Kaggle
     python -m ml.build_dataset --exclude mendeley   # leave a public source out (for comparisons)
 
-Sources (each is a folder with images/ and labels/ side by side):
-  public:  ml/data/public/<name>/yolo/        -> 90% train, 10% val (seeded, by image)
-  own:     ml/data/images + ml/data/labels    -> follows ml/data/splits.csv (train / val / test)
-           only once ml/split.py has locked the split; skipped before that.
-The TEST split holds only our own photos: that's the number we report.
+Where each source goes (each source is a folder with images/ and labels/ side by side):
+  remondis   real bin contents (truck hopper cameras)  -> test_bins only: never trained on
+  taco       litter photos                             -> 3 whole photo sessions -> test_public,
+                                                          the rest 90% train / 10% val
+  mendeley   synthetic                                 -> train only: never used to score
+  any other  (bower, ...)                              -> 90% train / 10% val, by image
+  own        ml/data/images + ml/data/labels           -> follows ml/data/splits.csv
+             (train / val / test -> test_own), once ml/split.py has locked the split
+
+Every test folder is scored separately: each answers a different question (concept note 08).
 
 Output (gitignored):
-  ml/data/merged/images/{train,val,test}/<source>_<name>.jpg
-  ml/data/merged/labels/{train,val,test}/<source>_<name>.txt
-  ml/data/merged/data.yaml       class names in app/classes.py order
+  ml/data/merged/images/<split>/<source>_<name>.jpg   split = train, val, test_bins, test_public, test_own
+  ml/data/merged/labels/<split>/<source>_<name>.txt
+  ml/data/merged/data.yaml       class names in app/classes.py order; `test` lists the test folders
   ml/data/merged/sources.csv     where every image came from, its license, its split
 """
 
@@ -30,7 +35,15 @@ import yaml
 
 from app.classes import CLASSES
 
-SPLITS = ("train", "val", "test")
+SPLITS = ("train", "val", "test_bins", "test_public", "test_own")
+TEST_SPLITS = tuple(s for s in SPLITS if s.startswith("test"))
+
+TEST_ONLY = {"remondis": "test_bins"}   # real bin contents: only ever used to score
+TRAIN_ONLY = {"mendeley"}               # synthetic: may help learning, never used to score
+# Whole photo sessions held out for testing, so near-identical shots can't sit in both train
+# and test. These three were picked because together they hold the most classes:
+# film, foam, rope, soiled paper, glass and a little food and clothing.
+HOLD_OUT = {"taco": ("batch_3", "batch_4", "batch_9")}
 
 
 def public_split(stems: list[str], val_frac: float, seed: int = 0) -> dict[str, str]:
@@ -43,19 +56,44 @@ def public_split(stems: list[str], val_frac: float, seed: int = 0) -> dict[str, 
     return {s: ("val" if s in val else "train") for s in stems}
 
 
+def split_for(source: str, stems: list[str], groups: dict[str, str], val_frac: float,
+              seed: int = 0) -> dict[str, str]:
+    """Stem -> split for one public source, following TEST_ONLY, TRAIN_ONLY and HOLD_OUT."""
+    if source in TEST_ONLY:
+        return {s: TEST_ONLY[source] for s in stems}
+    if source in TRAIN_ONLY:
+        return {s: "train" for s in stems}
+    held = set(HOLD_OUT.get(source, ()))
+    test = [s for s in stems if groups.get(s) in held]
+    split = public_split([s for s in stems if s not in set(test)], val_frac, seed)
+    split.update({s: "test_public" for s in test})
+    return split
+
+
 def read_own_split(path: Path) -> dict[str, str]:
-    """Image stem -> split, from ml/split.py's locked splits.csv."""
+    """Image stem -> split, from ml/split.py's locked splits.csv. Its 'test' becomes 'test_own'."""
     with path.open(encoding="utf-8") as f:
-        return {Path(r["image"]).stem: r["split"] for r in csv.DictReader(f)}
+        return {Path(r["image"]).stem: ("test_own" if r["split"] == "test" else r["split"])
+                for r in csv.DictReader(f)}
 
 
-def read_licenses(src: Path) -> dict[str, list[str]]:
-    """Image stem -> [dataset, license] from a source's sources.csv (if it has one)."""
+def read_sources(src: Path) -> tuple[dict[str, list[str]], dict[str, str]]:
+    """From a source's sources.csv: stem -> [dataset, license], and stem -> group.
+
+    The group is the folder of the original file (TACO: 'batch_3/000012.jpg' -> 'batch_3'),
+    or '' when the original file has no folder.
+    """
     p = src / "sources.csv"
     if not p.exists():
-        return {}
+        return {}, {}
+    licenses, groups = {}, {}
     with p.open(encoding="utf-8") as f:
-        return {Path(r["image"]).stem: [r["dataset"], r["license"]] for r in csv.DictReader(f)}
+        for r in csv.DictReader(f):
+            stem = Path(r["image"]).stem
+            licenses[stem] = [r["dataset"], r["license"]]
+            original = r.get("original_file", "")
+            groups[stem] = original.rsplit("/", 1)[0] if "/" in original else ""
+    return licenses, groups
 
 
 def copy_source(name: str, img_dir: Path, lbl_dir: Path, split_of: dict[str, str], out: Path,
@@ -74,13 +112,14 @@ def copy_source(name: str, img_dir: Path, lbl_dir: Path, split_of: dict[str, str
     return rows
 
 
-def write_data_yaml(out: Path, has_test: bool) -> Path:
+def write_data_yaml(out: Path, test_splits: list[str]) -> Path:
     cfg = {"path": ".", "train": "images/train", "val": "images/val",
            "names": {i: c for i, c in enumerate(CLASSES)}}
-    if has_test:
-        cfg["test"] = "images/test"
+    if test_splits:
+        cfg["test"] = [f"images/{s}" for s in test_splits]
     p = out / "data.yaml"
     p.write_text("# Written by ml/build_dataset.py. On Kaggle, set `path` to the dataset folder.\n"
+                 "# Score each test folder on its own (see ml/train_kaggle.ipynb).\n"
                  + yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     return p
 
@@ -110,31 +149,31 @@ def main(argv: list[str] | None = None) -> int:
         if name in args.exclude:
             print(f"Skipping {name} (--exclude)")
             continue
+        licenses, groups = read_sources(src)
         stems = [p.stem for p in (src / "images").glob("*.jpg")]
-        rows += copy_source(name, src / "images", src / "labels", public_split(stems, args.val_frac),
-                            args.out, read_licenses(src))
+        rows += copy_source(name, src / "images", src / "labels", split_for(name, stems, groups, args.val_frac),
+                            args.out, licenses)
 
-    has_own = args.own_split.exists()
-    if has_own:
+    if args.own_split.exists():
         rows += copy_source("own", args.own_images, args.own_labels, read_own_split(args.own_split),
                             args.out, {})
     else:
-        print(f"NOTE: {args.own_split} not found: building PUBLIC DATA ONLY (fine for the baseline).")
+        print(f"NOTE: {args.own_split} not found: no own photos yet (public data only).")
 
     with (args.out / "sources.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["image", "split", "dataset", "license"])
         w.writerows(rows)
-    has_test = any(r[1] == "test" for r in rows)
-    write_data_yaml(args.out, has_test)
+    used_tests = [s for s in TEST_SPLITS if any(r[1] == s for r in rows)]
+    write_data_yaml(args.out, used_tests)
 
-    print(f"\n{'split':<6} {'images':>7}   " + " ".join(f"{c[:8]:>8}" for c in CLASSES))
+    print(f"\n{'split':<12} {'images':>7}   " + " ".join(f"{c[:8]:>8}" for c in CLASSES))
     for split in SPLITS:
         boxes = Counter()
         files = list((args.out / "labels" / split).glob("*.txt"))
         for p in files:
             boxes.update(int(line.split()[0]) for line in p.read_text(encoding="utf-8").splitlines() if line.strip())
-        print(f"{split:<6} {len(files):>7}   " + " ".join(f"{boxes[i]:>8}" for i in range(len(CLASSES))))
+        print(f"{split:<12} {len(files):>7}   " + " ".join(f"{boxes[i]:>8}" for i in range(len(CLASSES))))
     print("\nby source:", dict(Counter(r[2] for r in rows)))
 
     if args.zip:

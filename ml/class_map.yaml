@@ -209,3 +209,18 @@ mendeley:
     - masks and gloves
     - cigarettes
     - cans
+
+remondis:
+  # Remondis Contamination Dataset (RCD): frames from cameras in collection-truck hoppers,
+  # i.e. real bin contents after tipping. TEST ONLY: never trained on (ml/build_dataset.py).
+  # One label, "plastic_bag", covers loose film AND tied full bags. Our scheme splits those
+  # (plastic_film vs bagged_material), but no training source has bagged_material yet, so the
+  # model can only answer plastic_film: we score this set as plastic_film for now.
+  source: https://zenodo.org/records/8248169
+  license: CC BY 4.0
+  license_url: https://zenodo.org/records/8248169
+  citation: >-
+    Umair Iqbal, Johan Barthelemy, Pascal Perez and Tim Davies. Remondis Contamination
+    Dataset (RCD). Zenodo, 2023. doi:10.5281/zenodo.8248169
+  classes:
+    plastic_film: [plastic_bag]
