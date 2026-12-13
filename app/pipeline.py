@@ -264,23 +264,26 @@ def get_detector(model_path: str | Path = DEFAULT_MODEL) -> Detector:
 
 @lru_cache(maxsize=None)
 def get_cities(folder: str | Path = RULES_DIR) -> dict[str, CityRules]:
-    """Load every city's rules once per process."""
-    return load_all_rules(folder)
+    """Load every real city's rules once per process (template files like _example.yaml are left out)."""
+    return load_all_rules(folder, include_templates=False)
 
 
 # ---------------------------------------------------------------- photo -> verdicts
 
-def summarize(detections: list[Detection]) -> list[Problem]:
-    """Group the wrong items: three plastic bags are one problem with count 3."""
+def summarize(verdicts: list[Verdict]) -> list[Problem]:
+    """Group the wrong items: three plastic bags are one problem with count 3.
+
+    Takes one verdict per box, so the web app can reuse it for inspections read back from the database.
+    """
     problems: dict[str, Problem] = {}
-    for d in detections:
-        if d.verdict.ok:
+    for v in verdicts:
+        if v.ok:
             continue
-        if d.item in problems:
-            problems[d.item].count += 1
+        if v.item in problems:
+            problems[v.item].count += 1
         else:
-            problems[d.item] = Problem(item=d.item, item_name=d.verdict.item_name, count=1,
-                                       hazard=d.verdict.hazard, message=d.verdict.message or "")
+            problems[v.item] = Problem(item=v.item, item_name=v.item_name, count=1,
+                                       hazard=v.hazard, message=v.message or "")
     return sorted(problems.values(), key=lambda p: (not p.hazard, -p.count, p.item))
 
 
@@ -306,7 +309,7 @@ def analyze(image: str | Path | bytes | Image.Image, city: str, bin_type: BinTyp
 
     detections = [Detection(item=f.item, confidence=f.confidence, box=f.box,
                             verdict=judge(rules, f.item, bin_type, lang)) for f in found]
-    problems = summarize(detections)
+    problems = summarize([d.verdict for d in detections])
     return Analysis(city=city, bin_type=bin_type, image_size=img.size, detections=detections,
                     problems=problems, contaminated=bool(problems),
                     hazard=any(p.hazard for p in problems), model=detector.name,

@@ -26,3 +26,6 @@ runs/
 .idea/
 Thumbs.db
 .DS_Store
+
+# ---- The web app's data (database + uploaded photos) ----
+storage/

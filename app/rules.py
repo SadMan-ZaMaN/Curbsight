@@ -103,10 +103,16 @@ def load_rules(path: str | Path) -> CityRules:
         raise ValueError(f"{path.name}: {e}") from e
 
 
-def load_all_rules(folder: str | Path = "rules") -> dict[str, CityRules]:
-    """Load every *.yaml file in `folder`, keyed by jurisdiction id."""
+def load_all_rules(folder: str | Path = "rules", include_templates: bool = True) -> dict[str, CityRules]:
+    """Load every *.yaml file in `folder`, keyed by jurisdiction id.
+
+    Files starting with "_" (like _example.yaml) are templates for fictional cities: the tests
+    use them, but the app passes include_templates=False so inspectors never see them.
+    """
     cities: dict[str, CityRules] = {}
     for path in sorted(Path(folder).glob("*.yaml")):
+        if path.name.startswith("_") and not include_templates:
+            continue
         rules = load_rules(path)
         if rules.jurisdiction.id in cities:
             raise ValueError(f"{path.name}: duplicate jurisdiction id '{rules.jurisdiction.id}'")

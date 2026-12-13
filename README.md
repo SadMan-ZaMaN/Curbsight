@@ -15,7 +15,8 @@ An inspector photographs an open bin with a phone. CurbSight finds the contamina
 | Detection dataset | ✅ public data converted and merged (TACO, Bower, Mendeley synthetic, Remondis bin-camera frames); own photos optional |
 | Detector | ✅ YOLO11s trained on a free Kaggle GPU; finds plastic bags in held-out bin contents at mAP50 0.78 (see [Results](#results-so-far)) |
 | Photo → verdict pipeline | ✅ `app/pipeline.py`: runs the detector on a CPU with ONNX Runtime (70–160 ms per photo on a laptop, depending on photo size) and judges every item against the city's rules |
-| Inspector app, notices, dashboard | ⏳ |
+| Web app backend | ✅ `app/main.py`: upload a photo over HTTP → detections and verdicts → saved in SQLite; about 0.1 s per phone-sized photo and 0.4 s per 12 MP photo end to end on a laptop |
+| Inspector phone pages, notices, dashboard | ⏳ |
 
 ## Repository layout
 
@@ -76,6 +77,23 @@ result.contaminated        # True if anything is in the wrong bin
 result.problems            # each wrong item, with the city's fix text (English, Spanish, …)
 ```
 
+## Run the web app
+
+```powershell
+uvicorn app.main:create_app --factory --reload
+```
+
+Then open http://127.0.0.1:8000/docs to try the endpoints in the browser. Main ones:
+
+| Endpoint | Does |
+|---|---|
+| `POST /api/inspections` | upload a photo (`photo`, `city`, `bin_type`, optional `route`, `latitude`, `longitude`) → detections, verdicts and problems; saved |
+| `GET /api/inspections` · `GET /api/inspections/{id}` | read them back; add `?lang=es` for Spanish texts |
+| `GET /api/inspections/{id}/photo` | the stored photo: upright, at most 1600 px, with its metadata (GPS, phone model) removed |
+| `GET /api/cities` | the cities and their bin names |
+
+Inspections are saved in `storage/` (set `CURBSIGHT_STORAGE` to use another folder). It needs the exported model in `ml/models/` (see above).
+
 ## Run the tests
 
 ```powershell
@@ -100,7 +118,7 @@ City rules are summarized from the official guides of [Recology San Francisco](h
 
 Class mappings were changed from the originals (our 9 classes instead of theirs); see [ml/class_map.yaml](ml/class_map.yaml).
 
-Software: the detector is [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics) (AGPL-3.0), used for training and export; the app runs the exported model with [ONNX Runtime](https://onnxruntime.ai/) (MIT).
+Software: the detector is [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics) (AGPL-3.0), used for training and export; the app runs the exported model with [ONNX Runtime](https://onnxruntime.ai/) (MIT). The web app uses [FastAPI](https://fastapi.tiangolo.com/) (MIT) on [Starlette](https://starlette.dev/) (BSD-3-Clause), [Uvicorn](https://uvicorn.dev/) (BSD-3-Clause), [SQLModel](https://sqlmodel.tiangolo.com/) (MIT) with [SQLAlchemy](https://www.sqlalchemy.org/) (MIT) and SQLite, and [python-multipart](https://github.com/Kludex/python-multipart) (Apache-2.0).
 
 ## License
 

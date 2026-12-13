@@ -1,5 +1,5 @@
 # Packages the project needs. Install with:  pip install -r requirements.txt
-# More will be added as we reach each phase (FastAPI on Dec 12, etc.).
+# More will be added as we reach each phase.
 
 pydantic>=2.7,<3     # validates the city rules files
 PyYAML>=6.0,<7       # reads the city rules files (.yaml)
@@ -9,3 +9,8 @@ pytest>=8.0          # runs the automated tests
 pyarrow>=17          # reads the Bower dataset's .parquet file (ml/get_bower.py)
 numpy>=1.26          # the detector's input and output arrays (app/pipeline.py)
 onnxruntime>=1.18    # runs the exported detector on a plain CPU (app/pipeline.py); no PyTorch needed
+fastapi>=0.115       # the web app's HTTP endpoints (app/main.py)
+uvicorn>=0.30        # the server that runs the web app
+sqlmodel>=0.0.22     # database tables as Python classes, stored in SQLite (app/models.py)
+python-multipart>=0.0.9  # lets FastAPI read uploaded photos and form fields
+httpx2>=2.0          # used by FastAPI's TestClient in tests/test_api.py
