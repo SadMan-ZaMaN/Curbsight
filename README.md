@@ -12,8 +12,9 @@ An inspector photographs an open bin with a phone. CurbSight finds the contamina
 |---|---|
 | City rules engine (YAML) | ✅ San Francisco and Boise, from their official guides |
 | Photo ingestion (rotation fix, metadata stripping) | ✅ first version |
-| Detection dataset | 🔄 public data converted and merged (TACO, Bower, Mendeley synthetic); own photos being shot |
-| Detector + vision-language model pipeline | ⏳ |
+| Detection dataset | ✅ public data converted and merged (TACO, Bower, Mendeley synthetic, Remondis bin-camera frames); own photos optional |
+| Detector | ✅ YOLO11s trained on a free Kaggle GPU; finds plastic bags in held-out bin contents at mAP50 0.78 (see [Results](#results-so-far)) |
+| Photo → verdict pipeline | ✅ `app/pipeline.py`: runs the detector on a CPU with ONNX Runtime (70–160 ms per photo on a laptop, depending on photo size) and judges every item against the city's rules |
 | Inspector app, notices, dashboard | ⏳ |
 
 ## Repository layout
@@ -47,6 +48,34 @@ python -m ml.build_dataset --zip   # merge everything into one YOLO dataset + a 
 
 Training runs on a free Kaggle GPU with [ml/train_kaggle.ipynb](ml/train_kaggle.ipynb) (upload the zip as a private Kaggle dataset, then run all cells).
 
+### Results so far
+
+All three models were scored in one run on the same held-out test sets (Dec 13, 2026; mAP50 = how well the boxes match the true ones, 0 to 1):
+
+| Model | Training data | `test_bins`: plastic bags in bin contents (1,156 boxes) | `test_public`: plastic film in litter photos (148 boxes) |
+|---|---|---|---|
+| YOLO11n | public photos only | 0.02 | 0.50 |
+| YOLO11n | + earlier Remondis sessions | 0.63 | 0.30 |
+| **YOLO11s** | + earlier Remondis sessions | **0.78** (precision 0.76, recall 0.71) | **0.54** |
+
+Training on images that look like the real job (bin contents seen from above) mattered far more than model size. Other classes (glass, foam, rope, …) have too few test boxes in public data to score reliably; that's what our own photos (`test_own`) are for.
+
+## Run the detector on a photo
+
+The app runs the trained model as an ONNX file with ONNX Runtime, so it needs no PyTorch and no GPU. Export it once (this step needs `pip install ultralytics onnx onnxslim`), which also checks that the app finds the same boxes as Ultralytics:
+
+```powershell
+python -m ml.export_onnx ml/models/curbsight_public_remondis_s.pt
+```
+
+```python
+from app.pipeline import analyze
+
+result = analyze("bin.jpg", city="boise", bin_type="recycling")
+result.contaminated        # True if anything is in the wrong bin
+result.problems            # each wrong item, with the city's fix text (English, Spanish, …)
+```
+
 ## Run the tests
 
 ```powershell
@@ -70,6 +99,8 @@ Public datasets used for training and testing (each image's source and license i
 City rules are summarized from the official guides of [Recology San Francisco](https://www.recology.com/recology-san-francisco/what-goes-where/), [SF Environment](https://www.sfenvironment.org/sfrecycles) and the [City of Boise Curb It program](https://www.cityofboise.org/departments/public-works/curb-it/); each rule file lists its sources and retrieval date, and marks the few rules the guides don't cover.
 
 Class mappings were changed from the originals (our 9 classes instead of theirs); see [ml/class_map.yaml](ml/class_map.yaml).
+
+Software: the detector is [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics) (AGPL-3.0), used for training and export; the app runs the exported model with [ONNX Runtime](https://onnxruntime.ai/) (MIT).
 
 ## License
 

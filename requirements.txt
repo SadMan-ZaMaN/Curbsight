@@ -7,3 +7,5 @@ Pillow>=10.4         # opens, rotates and saves photos
 pillow-heif>=0.18    # lets Pillow open iPhone .HEIC photos
 pytest>=8.0          # runs the automated tests
 pyarrow>=17          # reads the Bower dataset's .parquet file (ml/get_bower.py)
+numpy>=1.26          # the detector's input and output arrays (app/pipeline.py)
+onnxruntime>=1.18    # runs the exported detector on a plain CPU (app/pipeline.py); no PyTorch needed
