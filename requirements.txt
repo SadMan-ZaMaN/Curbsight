@@ -14,3 +14,4 @@ uvicorn>=0.30        # the server that runs the web app
 sqlmodel>=0.0.22     # database tables as Python classes, stored in SQLite (app/models.py)
 python-multipart>=0.0.9  # lets FastAPI read uploaded photos and form fields
 httpx2>=2.0          # used by FastAPI's TestClient in tests/test_api.py
+jinja2>=3.1          # fills in the inspector's HTML pages (app/templates/)

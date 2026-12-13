@@ -1,0 +1,132 @@
+"""The inspector's screen: HTML rendered on the server (Jinja2) and updated in place by HTMX.
+
+    GET  /                                          the screen, ready for a photo
+    POST /inspect                                   photo + city + cart -> saved -> the result
+    GET  /inspections/{id}                          the screen showing one inspection (reload, back button)
+    POST /inspections/{id}/detections/{d}/toggle    remove a wrong box, or put it back
+    POST /inspections/{id}/items                    add an item the model missed
+    POST /inspections/{id}/confirm                  the inspector has checked everything: lock it
+
+Every POST answers with the fragment _work.html, which HTMX swaps into <main id="work">.
+The logic lives in app/store.py, shared with the JSON API.
+"""
+from collections.abc import Callable
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
+from sqlmodel import Session
+
+from app import store
+from app.classes import BIN_TYPES, CLASSES
+from app.models import Inspection
+from app.store import Context, InspectionError
+
+BIN_LABELS = {"recycling": "Recycling", "organics": "Compost", "trash": "Trash"}   # short labels for the switch
+LANG = "en"     # the inspector's screen is in English; residents' notices get their own language (step 3.5)
+
+
+CROP_MARGIN = 1.4      # a thumbnail shows the box plus 20 % on each side, so the item has some context
+
+
+def pct(value: float, total: int) -> str:
+    """One box edge as a percentage of the photo, for CSS: pct(253.7, 640) -> '39.64'."""
+    return f"{100 * value / total:.2f}"
+
+
+def crop(box: list[float], width: int, height: int) -> str:
+    """CSS that turns the whole photo, as a background, into a square close-up of one box.
+
+    Boxes are often tiny on a phone (a bottle can be 9 x 28 px), so each row of the list shows its item
+    up close. No image is cut on the server: the background is scaled up and shifted. Percentages make it
+    work on the stored copy too, which is smaller than the photo the boxes were measured on.
+    """
+    x1, y1, x2, y2 = box
+    side = min(max(x2 - x1, y2 - y1) * CROP_MARGIN, width, height)    # the square we want to show, in pixels
+    left = min(max((x1 + x2) / 2 - side / 2, 0), width - side)          # centred on the box, kept inside
+    top = min(max((y1 + y2) / 2 - side / 2, 0), height - side)
+    # background-position p % puts the image's p % point on the element's p % point, so
+    # p = left / (photo width - square width). When the square is the full width, any p works: use 0.
+    pos_x = 0 if width == side else 100 * left / (width - side)
+    pos_y = 0 if height == side else 100 * top / (height - side)
+    return (f"background-size:{100 * width / side:.2f}% {100 * height / side:.2f}%; "
+            f"background-position:{pos_x:.2f}% {pos_y:.2f}%")
+
+
+def register_pages(app: FastAPI, ctx: Context,
+                   templates: Jinja2Templates) -> Callable[[Request, InspectionError], HTMLResponse]:
+    """Add the inspector's screens to `app`. Returns the function that shows a refused request on screen."""
+    templates.env.globals["pct"] = pct
+    templates.env.globals["crop"] = crop
+
+    def screen(insp: Inspection | None = None, error: str | None = None) -> dict:
+        """Everything the templates need, for the empty screen, a result, or an error."""
+        data = {
+            "cities": [(city_id, rules.jurisdiction.name) for city_id, rules in ctx.cities.items()],
+            "bin_types": [(b, BIN_LABELS[b]) for b in BIN_TYPES],
+            "insp": insp, "out": None, "error": error,
+        }
+        if insp is not None:
+            rules = ctx.rules_for(insp.city)
+            data["out"] = store.to_out(insp, rules, LANG)
+            data["bin_name"] = rules.bins[insp.bin_type][LANG]
+            data["city_name"] = rules.jurisdiction.name
+            data["item_choices"] = [(c, rules.items[c].name[LANG]) for c in CLASSES]
+        return data
+
+    def work(request: Request, insp: Inspection, status_code: int = 200) -> HTMLResponse:
+        """The result fragment that HTMX swaps into the page."""
+        return templates.TemplateResponse(request, "_work.html", screen(insp), status_code=status_code)
+
+    @app.get("/", response_class=HTMLResponse)
+    def home(request: Request) -> HTMLResponse:
+        return templates.TemplateResponse(request, "inspect.html", screen())
+
+    @app.post("/inspect", response_class=HTMLResponse)
+    def inspect(
+        request: Request,
+        photo: Annotated[UploadFile, File()],
+        city: Annotated[str, Form()],
+        bin_type: Annotated[str, Form()],
+        route: Annotated[str | None, Form()] = None,
+        latitude: Annotated[float | None, Form(ge=-90, le=90)] = None,
+        longitude: Annotated[float | None, Form(ge=-180, le=180)] = None,
+        session: Session = Depends(ctx.session),
+    ) -> HTMLResponse:
+        insp = store.create_inspection(ctx, session, photo.file, city, bin_type, route, latitude, longitude)
+        response = work(request, insp, status_code=201)
+        response.headers["HX-Push-Url"] = f"/inspections/{insp.id}"   # the address bar follows, so reload works
+        return response
+
+    @app.get("/inspections/{inspection_id}", response_class=HTMLResponse)
+    def show(request: Request, inspection_id: int, session: Session = Depends(ctx.session)) -> HTMLResponse:
+        insp = store.get_inspection(session, inspection_id)
+        return templates.TemplateResponse(request, "inspect.html", screen(insp))
+
+    @app.post("/inspections/{inspection_id}/detections/{detection_id}/toggle", response_class=HTMLResponse)
+    def toggle(request: Request, inspection_id: int, detection_id: int,
+               session: Session = Depends(ctx.session)) -> HTMLResponse:
+        insp = store.get_inspection(session, inspection_id)
+        store.toggle_detection(ctx, session, insp, detection_id)
+        return work(request, insp)
+
+    @app.post("/inspections/{inspection_id}/items", response_class=HTMLResponse)
+    def add(request: Request, inspection_id: int, item: Annotated[str, Form()],
+            session: Session = Depends(ctx.session)) -> HTMLResponse:
+        insp = store.get_inspection(session, inspection_id)
+        store.add_item(ctx, session, insp, item)
+        return work(request, insp)
+
+    @app.post("/inspections/{inspection_id}/confirm", response_class=HTMLResponse)
+    def confirm(request: Request, inspection_id: int, session: Session = Depends(ctx.session)) -> HTMLResponse:
+        insp = store.get_inspection(session, inspection_id)
+        store.confirm(ctx, session, insp)
+        return work(request, insp)
+
+    def refused(request: Request, exc: InspectionError) -> HTMLResponse:
+        """Show the message where the result would have been (a fragment for HTMX, the whole screen otherwise)."""
+        name = "_work.html" if request.headers.get("HX-Request") else "inspect.html"
+        return templates.TemplateResponse(request, name, screen(error=exc.message), status_code=exc.status)
+
+    return refused

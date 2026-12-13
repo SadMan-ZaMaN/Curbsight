@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from sqlmodel import Session, select
 
-import app.main as main
+import app.store as store
 from app.main import create_app
 from app.models import Detection, Inspection
 from app.pipeline import RawDetection
@@ -122,7 +122,7 @@ def test_too_large_upload_is_refused(tmp_path):
 def test_failed_photo_save_leaves_no_rows(tmp_path, monkeypatch):
     def broken_save(img, path):
         raise OSError("disk full")
-    monkeypatch.setattr(main, "save_photo", broken_save)
+    monkeypatch.setattr(store, "save_photo", broken_save)
     client = TestClient(create_app(storage=tmp_path, detector=FakeDetector(GLASS), cities=CITIES),
                         raise_server_exceptions=False)
     assert upload(client).status_code == 500

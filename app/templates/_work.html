@@ -1,0 +1,134 @@
+{#- The part of the screen that changes. HTMX swaps this whole <main id="work"> after every request.
+    Three states: an error, an inspection's result, or ready for a photo. -#}
+{% if error %}
+<main id="work" class="mx-auto max-w-xl px-4 py-6">
+  <div class="rounded-md border-2 border-hazard p-4" role="alert">
+    <h1 class="text-2xl font-bold leading-tight">That didn't go through</h1>
+    <p class="mt-2">{{ error[:1] | upper }}{{ error[1:] }}.</p>
+  </div>
+  <label for="photo" role="button" tabindex="0" class="mt-5 flex min-h-14 w-full cursor-pointer items-center justify-center rounded-md bg-ink text-lg font-semibold text-paper">Take photo</label>
+</main>
+
+{% elif out %}
+{% set w, h = out.image_size %}
+{% set editable = out.status != "confirmed" %}
+{% set wrong = out.problems | sum(attribute="count") %}
+<main id="work" class="mx-auto max-w-xl">
+  <figure class="relative">
+    <img src="{{ out.photo_url }}" width="{{ w }}" height="{{ h }}" alt="Photo of cart {{ out.id }}" class="block h-auto w-full">
+    {#- Numbered like the list below (loop.index over every item), so box 2 is row 2. -#}
+    {% for d in out.detections %}{% if d.box %}
+    {% set state = "hazard" if d.verdict.hazard else ("" if d.verdict.ok else "wrong") %}
+    {#- Even numbers go under the box: two boxes on one bottle (M16) would otherwise hide each other's number. -#}
+    <div class="box {{ state }} {{ '' if d.kept else 'removed' }} {{ 'below' if loop.index is even }}" aria-hidden="true"
+         style="left:{{ pct(d.box[0], w) }}%; top:{{ pct(d.box[1], h) }}%; width:{{ pct(d.box[2] - d.box[0], w) }}%; height:{{ pct(d.box[3] - d.box[1], h) }}%">
+      <b>{{ loop.index }}</b>
+    </div>
+    {% endif %}{% endfor %}
+  </figure>
+
+  <section class="px-4 pt-5">
+    <p class="text-sm text-muted">No. {{ out.id }} · {{ bin_name }} · {{ city_name }}{% if out.route %} · Route {{ out.route }}{% endif %}</p>
+    <h1 class="mt-1 text-[32px] font-bold leading-[1.05]">
+      {%- if out.hazard %}Hazard in this cart
+      {%- elif wrong %}{{ wrong }} wrong item{{ "s" if wrong != 1 }}
+      {%- else %}Nothing wrong found{% endif -%}
+    </h1>
+    <p class="mt-2 text-muted">{% if editable %}Check each item below, then confirm.{% else %}Confirmed. This inspection can no longer be changed.{% endif %}</p>
+
+    {% if out.problems %}
+    <h2 class="mt-5 text-sm text-muted">What the resident will be told</h2>
+    <ul class="mt-2 space-y-2">
+      {% for p in out.problems %}
+      <li class="rounded-md p-3 {{ 'bg-hazard text-white' if p.hazard else 'bg-tag text-[#141414]' }}">
+        <p class="font-bold">{{ p.item_name }}{% if p.count > 1 %} <span class="font-normal">× {{ p.count }}</span>{% endif %}</p>
+        <p class="mt-1">{{ p.message }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+
+  <section class="px-4 pt-6 pb-4">
+    <h2 class="text-lg font-bold">What the camera found</h2>
+    {% if not out.detections %}
+    <p class="mt-1 text-muted">Nothing. If you can see a problem, add it below.</p>
+    {% endif %}
+    <ul class="mt-2">
+      {% for d in out.detections %}
+      {% set state = "hazard" if d.verdict.hazard else ("" if d.verdict.ok else "wrong") %}
+      <li class="flex min-h-14 items-center gap-3 border-b border-rule py-3 {{ '' if d.kept else 'out' }}">
+        {% if d.box %}
+        {#- A close-up of this item, cut from the photo by CSS (see crop() in app/pages.py). -#}
+        <span class="crop relative size-16 shrink-0 rounded bg-well bg-no-repeat"
+              style="background-image:url('{{ out.photo_url }}'); {{ crop(d.box, w, h) }}">
+          <span class="chip {{ state }} absolute -left-1.5 -top-1.5 grid size-6 place-items-center rounded text-sm font-bold">{{ loop.index }}</span>
+        </span>
+        {% else %}
+        <span class="chip {{ state }} grid size-16 shrink-0 place-items-center rounded text-2xl font-bold" title="Added by you">+</span>
+        {% endif %}
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold {{ '' if d.kept else 'text-muted line-through' }}">{{ d.verdict.item_name }}</p>
+          <p class="text-sm text-muted">
+            {%- if d.source == "inspector" %}Added by you{% else %}{{ (d.confidence * 100) | round | int }}% sure{% endif %} ·
+            {% if d.verdict.hazard %}hazard{% elif d.verdict.ok %}fine in this cart{% else %}wrong cart{% endif %}
+            {%- if not d.kept %} · removed{% endif %}</p>
+        </div>
+        {% if editable %}
+        <button type="button" hx-post="/inspections/{{ out.id }}/detections/{{ d.id }}/toggle" hx-target="#work" hx-swap="outerHTML"
+                class="min-h-11 shrink-0 rounded-md border border-ink px-3 font-semibold">{{ "Remove" if d.kept else "Restore" }}</button>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+
+    {% if editable %}
+    <label class="mt-4 block text-sm text-muted">Something the camera missed?
+      <select name="item" hx-post="/inspections/{{ out.id }}/items" hx-trigger="change" hx-target="#work" hx-swap="outerHTML"
+              class="mt-1 block w-full min-h-11 rounded-md border border-rule bg-paper px-2 text-base text-ink">
+        <option value="">Add an item…</option>
+        {% for value, name in item_choices %}<option value="{{ value }}">{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+  </section>
+
+  <div class="sticky bottom-0 border-t border-rule bg-paper px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+    <div class="flex gap-3">
+      {% if editable %}
+      <label for="photo" role="button" tabindex="0" class="flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-md border-2 border-ink font-semibold">New photo</label>
+      <button type="button" hx-post="/inspections/{{ out.id }}/confirm" hx-target="#work" hx-swap="outerHTML"
+              class="min-h-12 flex-[2] rounded-md bg-ink font-semibold text-paper">Confirm inspection</button>
+      {% else %}
+      <p class="flex-1 self-center whitespace-nowrap text-sm text-muted">Confirmed <time datetime="{{ out.confirmed_at.isoformat() }}" data-local-time>{{ out.confirmed_at.strftime("%H:%M") }} UTC</time></p>
+      <label for="photo" role="button" tabindex="0" class="flex min-h-12 flex-[2] cursor-pointer items-center justify-center rounded-md bg-ink font-semibold text-paper">Next cart</label>
+      {% endif %}
+    </div>
+  </div>
+</main>
+
+{% else %}
+<main id="work" class="mx-auto max-w-xl px-4 py-5">
+  <div class="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md bg-well">
+    {#- Viewfinder corners: frame the cart's opening. -#}
+    <span class="absolute left-3 top-3 size-6 border-l-2 border-t-2 border-ink"></span>
+    <span class="absolute right-3 top-3 size-6 border-r-2 border-t-2 border-ink"></span>
+    <span class="absolute bottom-3 left-3 size-6 border-b-2 border-l-2 border-ink"></span>
+    <span class="absolute bottom-3 right-3 size-6 border-b-2 border-r-2 border-ink"></span>
+    <svg viewBox="0 0 240 200" class="h-[78%]" role="img" aria-label="A curbside cart">
+      <ellipse cx="120" cy="188" rx="84" ry="7" fill="currentColor" opacity=".12"/>
+      <path d="M54 52 L186 52 L174 22 L66 26 Z" fill="var(--lid)" opacity=".55"/>
+      <rect x="50" y="50" width="140" height="12" rx="3" fill="var(--lid)"/>
+      <path d="M58 62 L182 62 L171 176 L69 176 Z" fill="var(--lid)"/>
+      <path d="M150 62 L182 62 L171 176 L144 176 Z" fill="#000" opacity=".16"/>
+      <path d="M58 62 L64 62 L74 176 L69 176 Z" fill="#fff" opacity=".18"/>
+      <rect x="98" y="92" width="44" height="26" rx="2" fill="#fff" opacity=".92"/>
+      <circle cx="80" cy="178" r="12" fill="#1d1d1d"/><circle cx="80" cy="178" r="4" fill="#8a8a8a"/>
+      <circle cx="160" cy="178" r="12" fill="#1d1d1d"/><circle cx="160" cy="178" r="4" fill="#8a8a8a"/>
+    </svg>
+  </div>
+  <h1 class="mt-5 text-[32px] font-bold leading-[1.05]">Open the lid and photograph what's inside</h1>
+  <p class="mt-2 text-muted">Shoot from above so the camera sees the top layer. The photo is stored without its location data.</p>
+  <label for="photo" role="button" tabindex="0" class="mt-5 flex min-h-14 w-full cursor-pointer items-center justify-center rounded-md bg-ink text-lg font-semibold text-paper">Take photo</label>
+</main>
+{% endif %}

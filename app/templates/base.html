@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}Bin inspection{% endblock %} · CurbSight</title>
+<meta name="description" content="Photograph a curbside cart, check what the camera found against the city's rules, and confirm the inspection.">
+{#- HTMX 2 ignores 4xx answers by default. Ours carry a message for the inspector, so swap them in too. -#}
+<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"404|409|413|422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/vendor/public-sans-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/static/vendor/tailwindcss-browser-4.3.5.js"></script>
+<style type="text/tailwindcss">
+  @theme static {   /* static: emit every colour as a CSS variable, even before a class uses it */
+    --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+    --color-paper: light-dark(#ffffff, #121212);
+    --color-ink: light-dark(#141414, #f2f2f2);
+    --color-muted: light-dark(#5a5a5a, #a8a8a8);
+    --color-rule: light-dark(#dadada, #343434);
+    --color-well: light-dark(#f1f1ef, #1c1c1c);
+    --color-tag: #ffd400;
+    --color-hazard: #d3271c;
+  }
+</style>
+<style>
+  @font-face { font-family: "Public Sans"; font-weight: 100 900; font-display: swap;
+               src: url("/static/vendor/public-sans-latin-wght.woff2") format("woff2"); }
+  :root { color-scheme: light dark; }
+
+  /* The top band wears the colour of the cart being inspected. :has() reads the switch, no JavaScript. */
+  body { --lid: #1f5fae; }
+  body:has(#bin-organics:checked) { --lid: #2d7a3a; }
+  body:has(#bin-trash:checked) { --lid: #2b2b2b; }
+  .band { background: var(--lid); transition: background-color .25s; }
+
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label { border: 2px solid rgb(255 255 255 / .55); }
+  .seg input:checked + label { background: #fff; color: var(--lid); border-color: #fff; }
+  .seg input:focus-visible + label { outline: 3px solid var(--color-tag); outline-offset: 2px; }
+
+  /* Boxes on the photo: yellow = wrong bin, red = hazard, white = fine there. */
+  .box { position: absolute; --c: #fff; outline: 3px solid var(--c); box-shadow: 0 0 0 4px rgb(0 0 0 / .35); }
+  .box.wrong { --c: var(--color-tag); }
+  .box.hazard { --c: var(--color-hazard); }
+  .box.removed { outline-style: dashed; opacity: .5; }
+  .box.below b { bottom: auto; top: 100%; }
+  .out .crop { filter: grayscale(1); opacity: .5; }
+  .box b, .chip { background: var(--c, #fff); color: #141414; font-variant-numeric: tabular-nums; }
+  .box b { position: absolute; left: -3px; bottom: 100%; min-width: 1.5rem; padding: 0 .3rem;
+           font-size: 13px; line-height: 1.5rem; text-align: center; }
+  .box.hazard b, .chip.hazard { color: #fff; }
+  .chip { --c: #fff; outline: 2px solid var(--color-ink); outline-offset: -2px; }
+  .chip.wrong { --c: var(--color-tag); outline: 0; }
+  .chip.hazard { --c: var(--color-hazard); outline: 0; }
+
+  /* While a photo uploads and is checked. HTMX adds .htmx-request to this element during the request. */
+  #checking { pointer-events: none; }
+  #checking.htmx-request { pointer-events: auto; }
+  #progress { width: 0; transition: width .2s; }
+  @media (prefers-reduced-motion: reduce) { .band, #progress { transition: none; } }
+</style>
+</head>
+<body class="bg-paper text-ink font-sans antialiased min-h-screen">
+{% block body %}{% endblock %}
+<script src="/static/vendor/htmx-2.0.11.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

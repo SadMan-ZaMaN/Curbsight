@@ -1,0 +1,209 @@
+"""What the JSON API and the inspector's pages both do with inspections.
+
+create -> read -> fix (remove a box, add a missed item) -> confirm.
+
+app/api.py (JSON for programs) and app/pages.py (HTML for people) are thin layers over these
+functions, so a verdict can never differ between the two. A refused request raises
+InspectionError with the HTTP status to answer with; app/main.py turns it into JSON or HTML.
+"""
+from collections.abc import Iterator
+from typing import BinaryIO
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from PIL import Image
+from pydantic import BaseModel
+from sqlalchemy import Engine
+from sqlmodel import Session
+
+from app.classes import BIN_TYPES, CLASSES
+from app.models import Detection, Inspection, utc_now
+from app.pipeline import Detector, Problem, analyze, get_detector, open_image, summarize
+from app.rules import CityRules, Verdict, judge
+
+PHOTO_MAX_SIDE = 1600       # the stored copy is at most this big; boxes keep the analysed size
+
+
+class InspectionError(Exception):
+    """A request we refuse, and the HTTP status to answer with (404, 409, 413, 422)."""
+
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+        self.message = message
+
+
+@dataclass
+class Context:
+    """What every route needs. create_app() builds one; tests build theirs with fakes."""
+    engine: Engine
+    photos: Path                          # folder of stored photos, <id>.jpg
+    cities: dict[str, CityRules]
+    detector: Detector | None             # None = load the real model on the first upload
+    max_upload_bytes: int
+
+    def session(self) -> Iterator[Session]:
+        """One database session per request, closed afterwards (used as a FastAPI dependency)."""
+        with Session(self.engine) as session:
+            yield session
+
+    def rules_for(self, city: str) -> CityRules:
+        if city not in self.cities:
+            raise InspectionError(422, f"unknown city '{city}'; known: {sorted(self.cities)}")
+        return self.cities[city]
+
+
+# ---------------------------------------------------------------- what gets sent back (JSON, and the pages' data)
+
+class DetectionOut(BaseModel):
+    id: int
+    item: str
+    confidence: float | None      # None for an item the inspector added
+    box: list[float] | None       # [x1, y1, x2, y2] in pixels of the analysed photo; None if added by hand
+    source: str                   # "ai" or "inspector"
+    kept: bool
+    verdict: Verdict              # built from the city's rules file when read, in the requested language
+
+
+class InspectionOut(BaseModel):
+    id: int
+    created_at: datetime          # UTC
+    city: str
+    bin_type: str
+    route: str | None
+    latitude: float | None
+    longitude: float | None
+    image_size: tuple[int, int]   # (width, height) the boxes refer to; the stored photo may be smaller
+    model: str
+    seconds: float
+    status: str                   # "needs_review" or "confirmed"
+    confirmed_at: datetime | None
+    contaminated: bool
+    hazard: bool
+    photo_url: str
+    detections: list[DetectionOut]
+    problems: list[Problem]       # wrong items among the kept ones, hazards first
+
+
+class CityOut(BaseModel):
+    id: str
+    name: str
+    languages: list[str]
+    bins: dict[str, dict[str, str]]   # bin type -> display name per language
+
+
+def to_out(insp: Inspection, rules: CityRules, lang: str) -> InspectionOut:
+    """Database rows -> what the API and the pages show. Verdict texts come from the rules file, in `lang`."""
+    detections = []
+    for row in insp.detections:
+        box = None if row.x1 is None else [row.x1, row.y1, row.x2, row.y2]
+        detections.append(DetectionOut(
+            id=row.id, item=row.item, confidence=row.confidence, box=box, source=row.source,
+            kept=row.kept, verdict=judge(rules, row.item, insp.bin_type, lang)))
+    problems = summarize([d.verdict for d in detections if d.kept])
+    return InspectionOut(
+        id=insp.id, created_at=insp.created_at, city=insp.city, bin_type=insp.bin_type, route=insp.route,
+        latitude=insp.latitude, longitude=insp.longitude, image_size=(insp.image_width, insp.image_height),
+        model=insp.model, seconds=insp.seconds, status=insp.status, confirmed_at=insp.confirmed_at,
+        contaminated=bool(problems), hazard=any(p.hazard for p in problems),
+        photo_url=f"/api/inspections/{insp.id}/photo", detections=detections, problems=problems)
+
+
+def save_photo(img: Image.Image, path: Path) -> None:
+    """Store a smaller, clean copy: upright, and without metadata (no GPS, no phone model)."""
+    copy = img.copy()
+    copy.thumbnail((PHOTO_MAX_SIDE, PHOTO_MAX_SIDE))   # only ever shrinks
+    copy.save(path, "JPEG", quality=85)                # no exif= argument, so no metadata is written
+
+
+def refresh_summary(insp: Inspection, rules: CityRules) -> None:
+    """Keep the stored contaminated/hazard columns in step with the kept items (the dashboard counts them)."""
+    problems = summarize([judge(rules, d.item, insp.bin_type) for d in insp.detections if d.kept])
+    insp.contaminated = bool(problems)
+    insp.hazard = any(p.hazard for p in problems)
+
+
+# ---------------------------------------------------------------- create and read
+
+def create_inspection(ctx: Context, session: Session, photo: BinaryIO, city: str, bin_type: str,
+                      route: str | None = None, latitude: float | None = None,
+                      longitude: float | None = None) -> Inspection:
+    """Upload -> find the items -> judge them -> save rows and a clean photo. Returns the saved inspection."""
+    rules = ctx.rules_for(city)                   # check the cheap things before looking at the photo
+    if bin_type not in BIN_TYPES:
+        raise InspectionError(422, f"unknown bin type '{bin_type}'; expected one of {list(BIN_TYPES)}")
+    data = photo.read(ctx.max_upload_bytes + 1)    # never read more than the limit
+    if len(data) > ctx.max_upload_bytes:
+        raise InspectionError(413, f"photo larger than {ctx.max_upload_bytes // (1024 * 1024)} MB")
+    try:
+        img = open_image(data)
+    except (OSError, Image.DecompressionBombError):   # OSError includes "cannot identify image file"
+        raise InspectionError(422, "the upload is not a readable image")
+
+    analysis = analyze(img, city, bin_type, detector=ctx.detector or get_detector(), cities=ctx.cities)
+
+    insp = Inspection(city=city, bin_type=bin_type, route=route or None, latitude=latitude, longitude=longitude,
+                      image_width=analysis.image_size[0], image_height=analysis.image_size[1],
+                      model=analysis.model, seconds=analysis.seconds,
+                      contaminated=analysis.contaminated, hazard=analysis.hazard)
+    session.add(insp)
+    for d in analysis.detections:
+        x1, y1, x2, y2 = d.box
+        session.add(Detection(inspection=insp, item=d.item, confidence=d.confidence, x1=x1, y1=y1, x2=x2, y2=y2))
+    session.flush()                               # the database hands out insp.id (not committed yet)
+    save_photo(img, ctx.photos / f"{insp.id}.jpg")    # if this fails, the rows are rolled back
+    session.commit()
+    session.refresh(insp)
+    return insp
+
+
+def get_inspection(session: Session, inspection_id: int) -> Inspection:
+    insp = session.get(Inspection, inspection_id)
+    if insp is None:
+        raise InspectionError(404, f"no inspection {inspection_id}")
+    return insp
+
+
+# ---------------------------------------------------------------- the inspector's review
+
+def _editable(insp: Inspection) -> None:
+    if insp.status == "confirmed":
+        raise InspectionError(409, f"inspection {insp.id} is already confirmed and can't be changed")
+
+
+def toggle_detection(ctx: Context, session: Session, insp: Inspection, detection_id: int) -> None:
+    """Remove a wrong box, or put a removed one back."""
+    _editable(insp)
+    detection = session.get(Detection, detection_id)
+    if detection is None or detection.inspection_id != insp.id:   # never touch another inspection's items
+        raise InspectionError(404, f"inspection {insp.id} has no item {detection_id}")
+    detection.kept = not detection.kept
+    session.add(detection)
+    refresh_summary(insp, ctx.rules_for(insp.city))
+    session.add(insp)
+    session.commit()
+
+
+def add_item(ctx: Context, session: Session, insp: Inspection, item: str) -> None:
+    """The inspector saw something the model missed: add it, without a box."""
+    _editable(insp)
+    if item not in CLASSES:
+        raise InspectionError(422, f"unknown item '{item}'")
+    session.add(Detection(inspection=insp, item=item, source="inspector"))
+    session.flush()
+    session.refresh(insp)
+    refresh_summary(insp, ctx.rules_for(insp.city))
+    session.add(insp)
+    session.commit()
+
+
+def confirm(ctx: Context, session: Session, insp: Inspection) -> None:
+    """The inspector has checked every item. Confirming twice changes nothing (a double tap is harmless)."""
+    if insp.status == "confirmed":
+        return
+    refresh_summary(insp, ctx.rules_for(insp.city))
+    insp.status = "confirmed"
+    insp.confirmed_at = utc_now()
+    session.add(insp)
+    session.commit()

@@ -33,23 +33,26 @@ class Inspection(SQLModel, table=True):
     image_height: int
     model: str                             # which detector produced the boxes
     seconds: float                         # time spent in the detector
-    status: str = "needs_review"           # becomes "confirmed" once the inspector checks it (step 3.2)
+    status: str = "needs_review"           # "confirmed" once the inspector has checked every box
+    confirmed_at: datetime | None = None
     contaminated: bool                     # at least one kept item doesn't belong in this bin
     hazard: bool                           # a battery, vape or other fire risk was seen
 
-    detections: list["Detection"] = Relationship(back_populates="inspection")
+    # Always in id order: the numbers on the photo and in the inspector's list must agree.
+    detections: list["Detection"] = Relationship(back_populates="inspection",
+                                                 sa_relationship_kwargs={"order_by": "Detection.id"})
 
 
 class Detection(SQLModel, table=True):
-    """One box on the photo."""
+    """One item in the bin: a box the model drew, or an item the inspector added by hand (no box)."""
     id: int | None = Field(default=None, primary_key=True)
     inspection_id: int = Field(foreign_key="inspection.id", index=True)
     item: str                              # one of app.classes.CLASSES
     confidence: float | None = None        # None for items the inspector adds by hand
-    x1: float                              # box corners, in pixels of the upright photo
-    y1: float
-    x2: float
-    y2: float
+    x1: float | None = None                # box corners, in pixels of the upright photo;
+    y1: float | None = None                # None for an item the inspector added (it has no box)
+    x2: float | None = None
+    y2: float | None = None
     source: str = "ai"                     # "ai" or "inspector"
     kept: bool = True                      # False once the inspector removes a wrong box
 

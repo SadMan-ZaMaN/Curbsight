@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{% if insp %}Inspection {{ insp.id }}{% else %}Bin inspection{% endif %}{% endblock %}
+
+{% block body %}
+{#- One form holds the choices that go with every photo. Choosing a photo sends it (hx-trigger). -#}
+<form id="capture" hx-post="/inspect" hx-encoding="multipart/form-data" hx-trigger="change from:#photo"
+      hx-target="#work" hx-swap="outerHTML" hx-indicator="#checking"
+      {% if not insp %}data-restore{% endif %}>
+
+  <header class="band text-white px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-5">
+    <div class="mx-auto max-w-xl">
+      <div class="flex items-baseline justify-between gap-3">
+        <a href="/" class="text-lg font-extrabold tracking-tight">CurbSight</a>
+        <span id="gps" class="text-sm text-white/80">Location: checking…</span>
+      </div>
+      <fieldset class="seg mt-4 grid grid-cols-3 gap-2">
+        <legend class="sr-only">Which cart are you inspecting?</legend>
+        {% for value, label in bin_types %}
+        <div>
+          <input type="radio" name="bin_type" value="{{ value }}" id="bin-{{ value }}"
+                 {% if (insp and insp.bin_type == value) or (not insp and loop.first) %}checked{% endif %}>
+          <label for="bin-{{ value }}" class="flex min-h-12 items-center justify-center rounded-md text-base font-semibold cursor-pointer">{{ label }}</label>
+        </div>
+        {% endfor %}
+      </fieldset>
+    </div>
+  </header>
+
+  <div class="border-b border-rule px-4 py-3">
+    <div class="mx-auto grid max-w-xl grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
+      <label class="block text-sm text-muted">City
+        <select id="city" name="city" class="mt-1 block w-full min-h-11 rounded-md border border-rule bg-paper px-2 text-base text-ink">
+          {% for city_id, name in cities %}
+          <option value="{{ city_id }}" {% if insp and insp.city == city_id %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="block text-sm text-muted">Route
+        <input id="route" name="route" type="text" inputmode="text" autocomplete="off" maxlength="40"
+               value="{{ insp.route if insp and insp.route else '' }}" placeholder="e.g. R4"
+               class="mt-1 block w-full min-h-11 rounded-md border border-rule bg-paper px-2 text-base text-ink">
+      </label>
+    </div>
+  </div>
+
+  <input type="hidden" id="latitude" name="latitude" disabled>
+  <input type="hidden" id="longitude" name="longitude" disabled>
+  <input type="file" id="photo" name="photo" accept="image/*" capture="environment" class="sr-only" tabindex="-1">
+</form>
+
+{% include "_work.html" %}
+
+<div id="checking" class="htmx-indicator fixed inset-0 z-20 grid place-items-center bg-paper/85" aria-live="polite">
+  <div class="w-64 text-center">
+    <p id="checking-text" class="text-lg font-semibold">Sending the photo…</p>
+    <div class="mt-3 h-1.5 w-full bg-rule"><div id="progress" class="h-full" style="background: var(--lid)"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="/static/inspect.js"></script>{% endblock %}
