@@ -6,12 +6,14 @@
     POST /inspections/{id}/detections/{d}/toggle    remove a wrong box, or put it back
     POST /inspections/{id}/items                    add an item the model missed
     POST /inspections/{id}/confirm                  the inspector has checked everything: lock it
+    GET  /inspections/{id}/notice                   the resident's notice, to print (confirmed inspections only)
 
 Every POST answers with the fragment _work.html, which HTMX swaps into <main id="work">.
 The logic lives in app/store.py, shared with the JSON API.
 """
 from collections.abc import Callable
 from typing import Annotated
+from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse
@@ -173,6 +175,27 @@ def register_pages(app: FastAPI, ctx: Context,
         insp = store.get_inspection(session, inspection_id)
         store.confirm(ctx, session, insp)
         return work(request, insp)
+
+    @app.get("/inspections/{inspection_id}/notice", response_class=HTMLResponse)
+    def notice(request: Request, inspection_id: int, session: Session = Depends(ctx.session)) -> HTMLResponse:
+        """The resident's notice: the wrong items the inspector kept, numbered on the photo and explained.
+
+        Only for confirmed inspections, whose verdicts are frozen (D30): a notice must say what was
+        confirmed, and must not change afterwards.
+        """
+        insp = store.get_inspection(session, inspection_id)
+        if insp.status != "confirmed":
+            raise InspectionError(409, f"inspection {insp.id} isn't confirmed yet: check its items and confirm it first")
+        data = screen(insp)
+        out, rules = data["out"], ctx.rules_for(insp.city)
+        number = {p.item: n for n, p in enumerate(out.problems, start=1)}   # list row of each wrong item
+        # On the photo: kept boxes of wrong items only. Removed boxes and items fine in this cart aren't
+        # the resident's concern; each box carries its item's row number, so two jars are both "1".
+        data["marked"] = [d for d in out.detections if d.kept and d.box and d.item in number]
+        data["number"] = number
+        data["source"] = urlparse(rules.jurisdiction.source_url).hostname
+        data["retrieved"] = rules.jurisdiction.retrieved
+        return templates.TemplateResponse(request, "notice.html", data)
 
     def refused(request: Request, exc: InspectionError) -> HTMLResponse:
         """Show the message where the result would have been (a fragment for HTMX, the whole screen otherwise)."""

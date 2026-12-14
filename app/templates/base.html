@@ -31,6 +31,8 @@
   body { --lid: #1f5fae; }
   body:has(#bin-organics:checked) { --lid: #2d7a3a; }
   body:has(#bin-trash:checked) { --lid: #2b2b2b; }
+  [data-cart="organics"] { --lid: #2d7a3a; }   /* a page about one cart (the notice) names it instead */
+  [data-cart="trash"] { --lid: #2b2b2b; }
   .band { background: var(--lid); transition: background-color .25s; }
 
   .seg input { position: absolute; opacity: 0; pointer-events: none; }
@@ -60,6 +62,7 @@
   #progress { width: 0; transition: width .2s; }
   @media (prefers-reduced-motion: reduce) { .band, #progress { transition: none; } }
 </style>
+{% block head %}{% endblock %}
 </head>
 <body class="bg-paper text-ink font-sans antialiased min-h-screen">
 {% block body %}{% endblock %}

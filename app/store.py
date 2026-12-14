@@ -18,7 +18,7 @@ from sqlalchemy import Engine
 from sqlmodel import Session
 
 from app.classes import BIN_TYPES, CLASSES
-from app.models import Detection, Inspection, utc_now
+from app.models import Detection, FrozenVerdict, Inspection, utc_now
 from app.pipeline import Detector, Problem, analyze, get_detector, open_image, summarize
 from app.rules import CityRules, Verdict, judge
 
@@ -93,14 +93,25 @@ class CityOut(BaseModel):
     bins: dict[str, dict[str, str]]   # bin type -> display name per language
 
 
+def verdict_of(row: Detection, bin_type: str, rules: CityRules, lang: str) -> Verdict:
+    """The verdict frozen at confirmation if there is one (D30), else the rules file's verdict now (D19)."""
+    if lang not in rules.languages:
+        lang = rules.languages[0]                 # the same fallback judge() uses
+    for frozen in row.frozen:
+        if frozen.lang == lang:
+            return Verdict.model_validate_json(frozen.verdict)
+    return judge(rules, row.item, bin_type, lang)
+
+
 def to_out(insp: Inspection, rules: CityRules, lang: str) -> InspectionOut:
-    """Database rows -> what the API and the pages show. Verdict texts come from the rules file, in `lang`."""
+    """Database rows -> what the API and the pages show, in `lang`. Texts come from the rules file
+    until the inspection is confirmed, then from the verdicts frozen at that moment."""
     detections = []
     for row in insp.detections:
         box = None if row.x1 is None else [row.x1, row.y1, row.x2, row.y2]
         detections.append(DetectionOut(
             id=row.id, item=row.item, confidence=row.confidence, box=box, source=row.source,
-            kept=row.kept, verdict=judge(rules, row.item, insp.bin_type, lang)))
+            kept=row.kept, verdict=verdict_of(row, insp.bin_type, rules, lang)))
     problems = summarize([d.verdict for d in detections if d.kept])
     return InspectionOut(
         id=insp.id, created_at=insp.created_at, city=insp.city, bin_type=insp.bin_type, route=insp.route,
@@ -199,10 +210,16 @@ def add_item(ctx: Context, session: Session, insp: Inspection, item: str) -> Non
 
 
 def confirm(ctx: Context, session: Session, insp: Inspection) -> None:
-    """The inspector has checked every item. Confirming twice changes nothing (a double tap is harmless)."""
+    """The inspector has checked every item: lock it, and freeze every item's verdict in every language
+    the city has (D30), so its notice keeps saying what it said. Confirming twice changes nothing."""
     if insp.status == "confirmed":
         return
-    refresh_summary(insp, ctx.rules_for(insp.city))
+    rules = ctx.rules_for(insp.city)
+    refresh_summary(insp, rules)
+    for row in insp.detections:                   # removed boxes too: the screen shows them
+        for lang in rules.languages:
+            verdict = judge(rules, row.item, insp.bin_type, lang)
+            session.add(FrozenVerdict(detection_id=row.id, lang=lang, verdict=verdict.model_dump_json()))
     insp.status = "confirmed"
     insp.confirmed_at = utc_now()
     session.add(insp)

@@ -17,7 +17,8 @@ An inspector photographs an open bin with a phone. CurbSight finds the contamina
 | Photo → verdict pipeline | ✅ `app/pipeline.py`: runs the detectors on a CPU with ONNX Runtime (on a laptop, about 0.11 s per phone photo with YOLO11s alone, 0.29 s with both models) and judges every item against the city's rules |
 | Web app backend | ✅ `app/store.py` + `app/api.py`: upload a photo over HTTP → detections and verdicts → saved in SQLite; about 0.1 s per phone-sized photo and 0.4 s per 12 MP photo on a laptop |
 | Inspector's phone screen | ✅ `app/pages.py` + `app/templates/`: take a photo → numbered boxes and a close-up of each item → remove wrong boxes, add missed items → confirm (then locked). Tested in a desktop browser at phone size and on a real phone (Chrome, through an HTTPS tunnel) |
-| Notices, resident page, dashboard | ⏳ |
+| Resident's notice | ✅ after the inspector confirms: the photo with the wrong items numbered, and the city's fix for each, on a phone or printed (one page on Letter or A4). Each item's verdict is saved at confirmation, so a later change to the rules can't change a notice already given |
+| Dashboard | ⏳ |
 
 ## Repository layout
 
@@ -105,6 +106,7 @@ Then open **http://127.0.0.1:8000** for the inspector's screen (on a laptop, "Ta
 | `GET /api/inspections` · `GET /api/inspections/{id}` | read them back; add `?lang=es` for Spanish texts |
 | `GET /api/inspections/{id}/photo` | the stored photo: upright, at most 1600 px, with its metadata (GPS, phone model) removed |
 | `GET /api/cities` | the cities and their bin names |
+| `GET /inspections/{id}/notice` | the resident's notice for a confirmed inspection (a page to read or print) |
 
 Inspections are saved in `storage/` (set `CURBSIGHT_STORAGE` to use another folder). It needs the exported model in `ml/models/` (see above). After an update that changes the database tables, delete `storage/` (it holds test data only). Browsers share the phone's location only with HTTPS pages or `localhost`, so to try the screen on a phone during development, give the local server a temporary HTTPS address with a free [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) (no account) in a second terminal, and open the `https://…trycloudflare.com` address it prints:
 

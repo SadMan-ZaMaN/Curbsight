@@ -3,6 +3,7 @@
 The screen is HTML, so these tests read HTML. They check what the inspector would see and what
 ends up in the database, with the same fake detector and temporary storage as tests/test_api.py.
 """
+import html
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,10 +12,11 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.main import create_app
-from app.models import Detection, Inspection, make_engine
+from app.models import Detection, FrozenVerdict, Inspection, make_engine
 from app.pages import crop, tag_spots
 from app.pipeline import RawDetection
-from tests.test_api import FILM, GLASS, FakeDetector, jpeg, make_client
+from app.rules import Verdict
+from tests.test_api import CITIES, FILM, GLASS, FakeDetector, jpeg, make_client
 
 HTMX = {"HX-Request": "true"}     # what HTMX sends with every request it makes
 APP = Path(__file__).resolve().parent.parent / "app"
@@ -249,3 +251,91 @@ def test_what_the_inspector_types_is_shown_as_text_not_run(tmp_path):
     r = client.get("/inspections/1")
     assert "<script>alert" not in r.text
     assert "&lt;script&gt;alert(&#34;x&#34;)&lt;/script&gt;" in r.text
+
+
+# ---------------------------------------------------------------- the resident's notice (step 3.4)
+
+FOOD = RawDetection("food_waste", 0.8, [300.0, 40.0, 380.0, 120.0])
+JAR = RawDetection("glass", 0.6, [200.0, 200.0, 260.0, 280.0])
+
+
+def name(city, item):
+    return html.escape(CITIES[city].items[item].name["en"])
+
+
+def test_the_notice_needs_a_confirmed_inspection(tmp_path):
+    client = make_client(tmp_path, GLASS)
+    take_photo(client)
+    assert "/inspections/1/notice" not in client.get("/inspections/1").text
+    r = client.get("/inspections/1/notice")
+    assert r.status_code == 409 and "confirm it first" in r.text
+    r = client.post("/inspections/1/confirm", headers=HTMX)
+    assert 'href="/inspections/1/notice"' in r.text             # the confirmed screen links to it
+    r = client.get("/inspections/1/notice")
+    assert r.status_code == 200 and r.text.startswith("<!doctype html>")
+    assert heading(r.text) == "Please take this out of the cart"
+
+
+def test_the_notice_marks_only_kept_wrong_items_numbered_by_their_row(tmp_path):
+    client = make_client(tmp_path, FOOD, GLASS, JAR, FILM)     # food waste is fine in Boise's compost cart
+    take_photo(client, bin_type="organics")
+    jar = stored(tmp_path)[1][2]
+    client.post(f"/inspections/1/detections/{jar.id}/toggle", headers=HTMX)    # the inspector removed one glass box
+    client.post("/inspections/1/items", data={"item": "hazardous"}, headers=HTMX)
+    client.post("/inspections/1/confirm", headers=HTMX)
+    r = client.get("/inspections/1/notice")
+    assert heading(r.text) == "Please take these out of the cart"
+    rows = re.findall(r'<p class="text-lg font-bold leading-snug">([^<]+)', r.text)
+    assert [row.strip() for row in rows] == [name("boise", "hazardous"), name("boise", "glass"),
+                                             name("boise", "plastic_film")]   # the hazard first
+    assert re.findall(r"<b>(\d+)</b>", r.text) == ["2", "3"]     # each box carries its item's row number
+    assert name("boise", "food_waste") not in r.text            # fine in this cart: not the resident's concern
+    assert "× 2" not in r.text                                  # the removed glass box isn't counted
+
+
+def test_two_boxes_of_one_item_share_its_number(tmp_path):
+    client = make_client(tmp_path, GLASS, JAR)
+    take_photo(client)
+    client.post("/inspections/1/confirm", headers=HTMX)
+    r = client.get("/inspections/1/notice")
+    assert re.findall(r"<b>(\d+)</b>", r.text) == ["1", "1"] and "× 2" in r.text
+
+
+def test_a_clean_cart_gets_a_thank_you_notice(tmp_path):
+    client = make_client(tmp_path)
+    take_photo(client)
+    client.post("/inspections/1/confirm", headers=HTMX)
+    r = client.get("/inspections/1/notice")
+    assert heading(r.text).startswith("Thank you")
+    assert 'class="box ' not in r.text and "<ol" not in r.text
+
+
+def test_confirming_freezes_every_verdict_in_every_language(tmp_path):
+    client = make_client(tmp_path, GLASS, FILM)
+    take_photo(client)
+    with Session(make_engine(tmp_path / "curbsight.db")) as s:
+        assert s.exec(select(FrozenVerdict)).all() == []       # nothing frozen while the inspector checks
+    client.post("/inspections/1/confirm", headers=HTMX)
+    with Session(make_engine(tmp_path / "curbsight.db")) as s:
+        frozen = s.exec(select(FrozenVerdict)).all()
+    assert sorted((f.detection_id, f.lang) for f in frozen) == [(1, "en"), (1, "es"), (2, "en"), (2, "es")]
+    spanish = Verdict.model_validate_json(next(f.verdict for f in frozen if (f.detection_id, f.lang) == (1, "es")))
+    assert spanish.item == "glass" and not spanish.ok and spanish.message.startswith("El vidrio")
+
+
+def test_a_rules_change_after_confirmation_does_not_change_the_notice(tmp_path):
+    cities = dict(CITIES)                                       # this app's own copy, so the swap stays here
+    client = TestClient(create_app(storage=tmp_path, detector=FakeDetector(GLASS), cities=cities))
+    take_photo(client)                                          # 1: confirmed below
+    take_photo(client)                                          # 2: still being checked
+    client.post("/inspections/1/confirm", headers=HTMX)
+    message = client.get("/api/inspections/1").json()["detections"][0]["verdict"]["message"]
+
+    takes_glass = CITIES["boise"].model_copy(deep=True)         # Boise starts taking glass in the blue cart
+    takes_glass.items["glass"].belongs_in = ["recycling"]
+    cities["boise"] = takes_glass
+
+    confirmed = client.get("/api/inspections/1").json()["detections"][0]["verdict"]
+    assert not confirmed["ok"] and confirmed["message"] == message   # what the resident was told
+    assert client.get("/api/inspections/2").json()["detections"][0]["verdict"]["ok"]   # open ones follow the rules
+    assert heading(client.get("/inspections/1/notice").text) == "Please take this out of the cart"

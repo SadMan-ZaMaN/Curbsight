@@ -3,6 +3,7 @@
 The database stores facts: which item, where in the photo, how sure the model was, and
 who added it. The resident-facing text ("Glass is not accepted in ...") is not stored:
 it comes from the city's rules file when an inspection is read, in the language asked for.
+Once the inspector confirms, each verdict is frozen (FrozenVerdict), so a sent notice never changes.
 
 SQLite keeps everything in one file. SQLModel makes each class both a database table and
 a Pydantic model.
@@ -57,6 +58,20 @@ class Detection(SQLModel, table=True):
     kept: bool = True                      # False once the inspector removes a wrong box
 
     inspection: Inspection | None = Relationship(back_populates="detections")
+    frozen: list["FrozenVerdict"] = Relationship()    # empty until the inspection is confirmed
+
+
+class FrozenVerdict(SQLModel, table=True):
+    """One item's verdict in one language, saved when the inspector confirms (decision D30).
+
+    Until then, verdicts are worked out from the city's rules file on every read (D19), so a fixed rules
+    file shows at once. A confirmed inspection is a notice someone was given: it must keep saying what it
+    said, even if the rules file changes later. A new table, not new columns, because create_all() makes
+    missing tables but never changes existing ones.
+    """
+    detection_id: int = Field(foreign_key="detection.id", primary_key=True)
+    lang: str = Field(primary_key=True)    # every language the city's rules file has
+    verdict: str                           # app.rules.Verdict as JSON, exactly as judged at confirmation
 
 
 def make_engine(db_path: Path) -> Engine:

@@ -37,7 +37,7 @@
       {%- elif wrong %}{{ wrong }} wrong item{{ "s" if wrong != 1 }}
       {%- else %}Nothing wrong found{% endif -%}
     </h1>
-    <p class="mt-2 text-muted">{% if editable %}Check each item below, then confirm.{% else %}Confirmed. This inspection can no longer be changed.{% endif %}</p>
+    <p class="mt-2 text-muted">{% if editable %}Check each item below, then confirm.{% else %}Confirmed <time datetime="{{ out.confirmed_at.isoformat() }}" data-local-time>{{ out.confirmed_at.strftime("%H:%M") }} UTC</time>. This inspection can no longer be changed.{% endif %}</p>
 
     {% if out.problems %}
     <h2 class="mt-5 text-sm text-muted">What the resident will be told</h2>
@@ -103,7 +103,7 @@
       <button type="button" hx-post="/inspections/{{ out.id }}/confirm" hx-target="#work" hx-swap="outerHTML"
               class="min-h-12 flex-[2] rounded-md bg-ink font-semibold text-paper">Confirm inspection</button>
       {% else %}
-      <p class="flex-1 self-center whitespace-nowrap text-sm text-muted">Confirmed <time datetime="{{ out.confirmed_at.isoformat() }}" data-local-time>{{ out.confirmed_at.strftime("%H:%M") }} UTC</time></p>
+      <a href="/inspections/{{ out.id }}/notice" class="flex min-h-12 flex-1 items-center justify-center rounded-md border-2 border-ink font-semibold">Notice</a>
       <label for="photo" role="button" tabindex="0" class="flex min-h-12 flex-[2] cursor-pointer items-center justify-center rounded-md bg-ink font-semibold text-paper">Next cart</label>
       {% endif %}
     </div>
