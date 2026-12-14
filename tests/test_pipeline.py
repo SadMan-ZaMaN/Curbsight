@@ -222,3 +222,19 @@ def test_both_real_models_run_on_a_photo():
     assert result.model == f"{DEFAULT_MODEL.stem}+{SECOND_MODEL.stem}"
     for d in result.detections:
         assert d.item in CLASSES
+
+
+# Two glass jars on a floor: TACO batch_3, held out of training (CC BY 4.0). The city-switch demo photo.
+DEMO_PHOTO = Path(__file__).resolve().parent.parent / "ml" / "data" / "public" / "taco" / "yolo" / "images" / "taco_0839.jpg"
+
+
+@pytest.mark.skipif(not (DEFAULT_MODEL.exists() and SECOND_MODEL.exists() and DEMO_PHOTO.exists()),
+                    reason="needs both models and the TACO photos in ml/data")
+def test_the_demo_photo_changes_verdict_with_the_city():
+    """The demo (M25): the same two jars are wrong in Boise's recycling cart and fine in San Francisco's."""
+    detector = get_detector.__wrapped__()
+    img = open_image(DEMO_PHOTO.read_bytes())
+    boise = analyze(img, "boise", "recycling", detector=detector, cities=CITIES)
+    sf = analyze(img, "san_francisco", "recycling", detector=detector, cities=CITIES)
+    assert [d.item for d in boise.detections] == ["glass", "glass"]
+    assert boise.contaminated and not sf.contaminated
