@@ -54,11 +54,61 @@ def crop(box: list[float], width: int, height: int) -> str:
             f"background-position:{pos_x:.2f}% {pos_y:.2f}%")
 
 
+# Box numbers on the photo. Two boxes on one bottle hid each other's number (M18), and so did three (M19).
+PHONE_WIDTH = 390          # px: how wide the photo is on a typical phone, where the screen is full width
+TAG = 24                   # px: a number tag's height, and its width for numbers up to 9 (1.5rem in base.html)
+STEP = 25.6                # px: one shift moves a tag this far sideways (1.6rem), the width of a 2-digit tag
+SLACK = 0.5                # px: tags may touch. Without this, (x + 25.6) - x = 25.599999... counts as overlapping.
+
+
+def overlaps(a: tuple[float, float], b: tuple[float, float]) -> bool:
+    """Do two tags, given by their top-left corners, cover each other?"""
+    return abs(a[0] - b[0]) < STEP - SLACK and abs(a[1] - b[1]) < TAG - SLACK
+
+
+def tag_spots(detections: list, width: int, height: int) -> dict[int, tuple[str, int]]:
+    """Where each box's number goes: {detection id: (side, shift)}.
+
+    side is "above", "below" or "inside" (the box's top corner); shift moves the tag sideways by
+    whole steps, right first, then left (0, 1, -1, 2, -2, ...). Tags are placed in list order, each in
+    the first spot that is on the photo and clear of the tags already placed (a greedy choice). Sizes
+    assume a phone-width photo: on a wider screen the tags are smaller next to the photo, so the gaps
+    between them only grow.
+    """
+    scale = PHONE_WIDTH / width                      # photo pixels -> screen pixels on the phone
+    photo_height = height * scale
+    shifts = [0]
+    for k in range(1, len(detections)):
+        shifts += [k, -k]
+    options = [(side, shift) for shift in shifts for side in ("above", "below")]
+    options += [("inside", shift) for shift in shifts]       # last resort: it covers part of the item
+    taken: list[tuple[float, float]] = []            # top-left corners of the tags placed so far
+    spots = {}
+    for d in detections:
+        if d.box is None:                            # added by the inspector: no box, no tag
+            continue
+        x1, y1, x2, y2 = (v * scale for v in d.box)
+        tops = {"above": y1 - TAG, "below": y2, "inside": y1}
+        chosen = options[0]                          # if nothing is free, fall back to the usual spot
+        for side, shift in options:
+            x, y = x1 + shift * STEP, tops[side]
+            on_photo = 0 <= x and x + TAG <= PHONE_WIDTH and 0 <= y and y + TAG <= photo_height
+            clear = not any(overlaps((x, y), other) for other in taken)
+            if on_photo and clear:
+                chosen = (side, shift)
+                break
+        side, shift = chosen
+        taken.append((x1 + shift * STEP, tops[side]))
+        spots[d.id] = chosen
+    return spots
+
+
 def register_pages(app: FastAPI, ctx: Context,
                    templates: Jinja2Templates) -> Callable[[Request, InspectionError], HTMLResponse]:
     """Add the inspector's screens to `app`. Returns the function that shows a refused request on screen."""
     templates.env.globals["pct"] = pct
     templates.env.globals["crop"] = crop
+    templates.env.globals["tag_spots"] = tag_spots
 
     def screen(insp: Inspection | None = None, error: str | None = None) -> dict:
         """Everything the templates need, for the empty screen, a result, or an error."""

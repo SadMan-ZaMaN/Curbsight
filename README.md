@@ -93,7 +93,13 @@ Then open **http://127.0.0.1:8000** for the inspector's screen (on a laptop, "Ta
 | `GET /api/inspections/{id}/photo` | the stored photo: upright, at most 1600 px, with its metadata (GPS, phone model) removed |
 | `GET /api/cities` | the cities and their bin names |
 
-Inspections are saved in `storage/` (set `CURBSIGHT_STORAGE` to use another folder). It needs the exported model in `ml/models/` (see above). After an update that changes the database tables, delete `storage/` (it holds test data only). Browsers share the phone's location only with HTTPS pages or `localhost`.
+Inspections are saved in `storage/` (set `CURBSIGHT_STORAGE` to use another folder). It needs the exported model in `ml/models/` (see above). After an update that changes the database tables, delete `storage/` (it holds test data only). Browsers share the phone's location only with HTTPS pages or `localhost`, so to try the screen on a phone during development, give the local server a temporary HTTPS address with a free [Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) (no account) in a second terminal, and open the `https://…trycloudflare.com` address it prints:
+
+```powershell
+cloudflared tunnel --url http://127.0.0.1:8000
+```
+
+The app has no login yet: anyone with that address can see the inspections, including locations, so stop the tunnel (Ctrl+C) when you're done.
 
 ## Run the tests
 
@@ -119,7 +125,7 @@ City rules are summarized from the official guides of [Recology San Francisco](h
 
 Class mappings were changed from the originals (our 9 classes instead of theirs); see [ml/class_map.yaml](ml/class_map.yaml).
 
-Software: the detector is [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics) (AGPL-3.0), used for training and export; the app runs the exported model with [ONNX Runtime](https://onnxruntime.ai/) (MIT). The web app uses [FastAPI](https://fastapi.tiangolo.com/) (MIT) on [Starlette](https://starlette.dev/) (BSD-3-Clause), [Uvicorn](https://uvicorn.dev/) (BSD-3-Clause), [SQLModel](https://sqlmodel.tiangolo.com/) (MIT) with [SQLAlchemy](https://www.sqlalchemy.org/) (MIT) and SQLite, and [python-multipart](https://github.com/Kludex/python-multipart) (Apache-2.0). The inspector's screen is rendered with [Jinja2](https://jinja.palletsprojects.com/) (BSD-3-Clause) and uses these files, copied into `app/static/vendor/`: [htmx](https://htmx.org/) 2.0.11 (0BSD), the [Tailwind CSS](https://tailwindcss.com/) 4.3.5 browser build (MIT), and the [Public Sans](https://github.com/uswds/public-sans) typeface (SIL Open Font License 1.1, licence file included).
+Software: the detector is [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics) (AGPL-3.0), used for training and export; the app runs the exported model with [ONNX Runtime](https://onnxruntime.ai/) (MIT). The web app uses [FastAPI](https://fastapi.tiangolo.com/) (MIT) on [Starlette](https://starlette.dev/) (BSD-3-Clause), [Uvicorn](https://uvicorn.dev/) (BSD-3-Clause), [SQLModel](https://sqlmodel.tiangolo.com/) (MIT) with [SQLAlchemy](https://www.sqlalchemy.org/) (MIT) and SQLite, and [python-multipart](https://github.com/Kludex/python-multipart) (Apache-2.0). The inspector's screen is rendered with [Jinja2](https://jinja.palletsprojects.com/) (BSD-3-Clause) and uses these files, copied into `app/static/vendor/`: [htmx](https://htmx.org/) 2.0.11 (0BSD), the [Tailwind CSS](https://tailwindcss.com/) 4.3.5 browser build (MIT), and the [Public Sans](https://github.com/uswds/public-sans) typeface (SIL Open Font License 1.1, licence file included). Phone testing during development uses [cloudflared](https://github.com/cloudflare/cloudflared) (Apache-2.0), which isn't part of the app.
 
 ## License
 

@@ -14,14 +14,17 @@
 {% set editable = out.status != "confirmed" %}
 {% set wrong = out.problems | sum(attribute="count") %}
 <main id="work" class="mx-auto max-w-xl">
-  <figure class="relative">
+  <figure class="relative overflow-x-clip">
     <img src="{{ out.photo_url }}" width="{{ w }}" height="{{ h }}" alt="Photo of cart {{ out.id }}" class="block h-auto w-full">
-    {#- Numbered like the list below (loop.index over every item), so box 2 is row 2. -#}
+    {#- Numbered like the list below (loop.index over every item), so box 2 is row 2.
+        Each number gets its own spot (tag_spots in app/pages.py): boxes stacked on one bottle (M16)
+        would otherwise hide each other's number (M18, M19). -#}
+    {% set spots = tag_spots(out.detections, w, h) %}
     {% for d in out.detections %}{% if d.box %}
     {% set state = "hazard" if d.verdict.hazard else ("" if d.verdict.ok else "wrong") %}
-    {#- Even numbers go under the box: two boxes on one bottle (M16) would otherwise hide each other's number. -#}
-    <div class="box {{ state }} {{ '' if d.kept else 'removed' }} {{ 'below' if loop.index is even }}" aria-hidden="true"
-         style="left:{{ pct(d.box[0], w) }}%; top:{{ pct(d.box[1], h) }}%; width:{{ pct(d.box[2] - d.box[0], w) }}%; height:{{ pct(d.box[3] - d.box[1], h) }}%">
+    {% set side, shift = spots[d.id] %}
+    <div class="box {{ state }} {{ '' if d.kept else 'removed' }} {{ '' if side == 'above' else side }}" aria-hidden="true"
+         style="left:{{ pct(d.box[0], w) }}%; top:{{ pct(d.box[1], h) }}%; width:{{ pct(d.box[2] - d.box[0], w) }}%; height:{{ pct(d.box[3] - d.box[1], h) }}%{% if shift %}; --shift:{{ shift }}{% endif %}">
       <b>{{ loop.index }}</b>
     </div>
     {% endif %}{% endfor %}

@@ -5,13 +5,15 @@ ends up in the database, with the same fake detector and temporary storage as te
 """
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.main import create_app
 from app.models import Detection, Inspection, make_engine
-from app.pages import crop
+from app.pages import crop, tag_spots
+from app.pipeline import RawDetection
 from tests.test_api import FILM, GLASS, FakeDetector, jpeg, make_client
 
 HTMX = {"HX-Request": "true"}     # what HTMX sends with every request it makes
@@ -111,6 +113,43 @@ def test_a_box_too_wide_for_a_square_shows_its_middle():
     # A box as big as the whole 640 x 480 photo can't fit in a square cut from it: show the middle 480 x 480.
     left, top, right, bottom = shown_region(crop([0.0, 0.0, 640.0, 480.0], 640, 480), 640, 480)
     assert abs(left - 80) < TOL and abs(right - 560) < TOL and abs(top) < TOL and abs(bottom - 480) < TOL
+
+
+# ---------------------------------------------------------------- box numbers (M18, M19)
+
+def boxes_at(*boxes):
+    """Stand-ins for detections: tag_spots only reads .id and .box."""
+    return [SimpleNamespace(id=i, box=box) for i, box in enumerate(boxes, start=1)]
+
+
+BOTTLE = [254.0, 211.0, 268.0, 256.0]     # the real bottle in taco_1451.jpg (640 x 480), about 9 x 28 px on a phone
+
+
+def test_numbers_of_boxes_stacked_on_one_bottle_never_cover_each_other():
+    # The model can put 2, 3 or more boxes on one bottle (M16); only 2 fitted the old odd/even rule (M19).
+    spots = tag_spots(boxes_at(BOTTLE, BOTTLE, BOTTLE, BOTTLE), 640, 480)
+    assert list(spots.values()) == [("above", 0), ("below", 0), ("above", 1), ("below", 1)]
+
+
+def test_boxes_far_apart_all_keep_the_usual_spot():
+    spots = tag_spots(boxes_at([20.0, 200.0, 60.0, 260.0], BOTTLE, [500.0, 300.0, 600.0, 400.0]), 640, 480)
+    assert set(spots.values()) == {("above", 0)}
+
+
+def test_a_number_never_leaves_the_photo():
+    spots = tag_spots(boxes_at([100.0, 0.0, 200.0, 50.0],      # touches the top edge: no room above
+                                [0.0, 0.0, 640.0, 480.0],       # the whole photo: no room above or below
+                                [610.0, 200.0, 640.0, 260.0]),  # at the right edge: no room for a tag there
+                      640, 480)
+    assert spots == {1: ("below", 0), 2: ("inside", 0), 3: ("above", -1)}
+
+
+def test_the_screen_draws_each_number_where_tag_spots_says(tmp_path):
+    bottle = RawDetection("glass", 0.75, [100.0, 100.0, 120.0, 160.0])   # mid-photo on the 400 x 300 test photo
+    r = take_photo(make_client(tmp_path, bottle, bottle, bottle))
+    boxes = re.findall(r'<div class="box ([^"]*)"[^>]*\s+style="([^"]*)"', r.text)
+    assert [(c.split()[-1], "--shift:1" in s) for c, s in boxes] == [("wrong", False), ("below", False), ("wrong", True)]
+    assert re.findall(r"<b>(\d+)</b>", r.text) == ["1", "2", "3"]
 
 
 # ---------------------------------------------------------------- fixing what the model got wrong

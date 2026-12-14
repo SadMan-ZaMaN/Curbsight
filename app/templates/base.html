@@ -44,9 +44,10 @@
   .box.hazard { --c: var(--color-hazard); }
   .box.removed { outline-style: dashed; opacity: .5; }
   .box.below b { bottom: auto; top: 100%; }
+  .box.inside b { bottom: auto; top: 0; }
   .out .crop { filter: grayscale(1); opacity: .5; }
   .box b, .chip { background: var(--c, #fff); color: #141414; font-variant-numeric: tabular-nums; }
-  .box b { position: absolute; left: -3px; bottom: 100%; min-width: 1.5rem; padding: 0 .3rem;
+  .box b { position: absolute; left: calc(var(--shift, 0) * 1.6rem - 3px); bottom: 100%; min-width: 1.5rem; padding: 0 .3rem;
            font-size: 13px; line-height: 1.5rem; text-align: center; }
   .box.hazard b, .chip.hazard { color: #fff; }
   .chip { --c: #fff; outline: 2px solid var(--color-ink); outline-offset: -2px; }
