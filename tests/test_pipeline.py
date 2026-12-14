@@ -1,6 +1,7 @@
 """Tests for the photo -> detections -> verdicts pipeline (app/pipeline.py)."""
 
 import io
+import os
 from pathlib import Path
 
 import numpy as np
@@ -8,8 +9,9 @@ import pytest
 from PIL import Image
 
 from app.classes import CLASSES
-from app.pipeline import (DEFAULT_MODEL, PAD_GREY, Detector, RawDetection, analyze, check_class_names,
-                          decode, letterbox, open_image, resize_bilinear, scale_boxes)
+from app.pipeline import (DEFAULT_MODEL, PAD_GREY, SECOND_MODEL, Detector, RawDetection, TwoDetectors, analyze,
+                          check_class_names, decode, get_detector, letterbox, open_image, resize_bilinear,
+                          scale_boxes)
 from app.rules import load_all_rules
 
 RULES_DIR = Path(__file__).resolve().parent.parent / "rules"
@@ -157,6 +159,45 @@ def test_result_converts_to_json():
     assert '"contaminated":true' in result.model_dump_json()
 
 
+# ---------------------------------------------------------------- two models (D28)
+
+class ScoredDetector:
+    """A fake model with a name, returning the (item, confidence) pairs the test gives it."""
+
+    def __init__(self, name, *found):
+        self.name, self.found = name, found
+
+    def detect(self, img, conf=0.25):
+        return [RawDetection(item, c, [10.0, 10.0, 50.0, 50.0]) for item, c in self.found]
+
+
+def test_each_class_comes_from_exactly_one_model():
+    main = ScoredDetector("yolo", ("plastic_film", 0.8), ("hazardous", 0.7), ("glass", 0.6))
+    second = ScoredDetector("yoloe", ("hazardous", 0.5), ("bagged_material", 0.9), ("textile", 0.4))
+    found = TwoDetectors(main, second).detect(photo())
+    assert sorted(d.item for d in found) == ["hazardous", "plastic_film", "textile"]
+    assert [d.confidence for d in found if d.item == "hazardous"] == [0.5]   # the second model's, not main's
+
+
+def test_two_models_answer_most_confident_first():
+    main = ScoredDetector("yolo", ("plastic_film", 0.3), ("foam", 0.9))
+    second = ScoredDetector("yoloe", ("glass", 0.6))
+    assert [d.confidence for d in TwoDetectors(main, second).detect(photo())] == [0.9, 0.6, 0.3]
+
+
+def test_an_inspection_records_both_models():
+    two = TwoDetectors(ScoredDetector("yolo"), ScoredDetector("yoloe", ("glass", 0.6)))
+    result = analyze(photo(), "boise", "recycling", detector=two, cities=CITIES)
+    assert result.model == "yolo+yoloe"
+    assert [d.item for d in result.detections] == ["glass"]
+
+
+@pytest.mark.skipif(not DEFAULT_MODEL.exists(), reason="no exported model; run `python -m ml.export_onnx`")
+def test_without_the_second_model_file_only_yolo11s_runs(tmp_path):
+    detector = get_detector.__wrapped__(DEFAULT_MODEL, tmp_path / "missing.onnx")   # skip the cache
+    assert isinstance(detector, Detector)
+
+
 # ---------------------------------------------------------------- the real model (if exported)
 
 @pytest.mark.skipif(not DEFAULT_MODEL.exists(), reason="no exported model; run `python -m ml.export_onnx`")
@@ -167,3 +208,17 @@ def test_real_model_runs_on_a_photo():
     for d in result.detections:
         assert d.item in CLASSES
         assert 0 <= d.box[0] <= d.box[2] <= 800 and 0 <= d.box[1] <= d.box[3] <= 600
+
+
+@pytest.mark.skipif(not (DEFAULT_MODEL.exists() and SECOND_MODEL.exists()),
+                    reason="needs both models; run `python -m ml.export_onnx` and `python -m ml.export_yoloe`")
+def test_both_real_models_run_on_a_photo():
+    detector = get_detector.__wrapped__()
+    assert isinstance(detector, TwoDetectors)
+    half = max(1, (os.cpu_count() or 2) // 2)   # M23: with a full set each, their threads fight
+    for model in (detector.main, detector.second):
+        assert model.session.get_session_options().intra_op_num_threads == half
+    result = analyze(photo(800, 600, (90, 90, 90)), "boise", "trash", detector=detector, cities=CITIES)
+    assert result.model == f"{DEFAULT_MODEL.stem}+{SECOND_MODEL.stem}"
+    for d in result.detections:
+        assert d.item in CLASSES

@@ -15,12 +15,16 @@ YOLO's pre- and post-processing ourselves, below:
 
 `ml/export_onnx.py` makes the .onnx file and checks that this code finds the same boxes as
 Ultralytics' own predict().
+
+A second model, YOLOE small (`ml/export_yoloe.py`), runs next to it when its file exists: it answers
+for hazardous items, textiles and glass, and YOLO11s for everything else (`TwoDetectors`, decision D28).
 """
 
 from __future__ import annotations
 
 import ast
 import io
+import os
 import time
 from dataclasses import dataclass
 from functools import lru_cache
@@ -42,6 +46,8 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL = ROOT / "ml" / "models" / "curbsight_public_remondis_s.onnx"
+SECOND_MODEL = ROOT / "ml" / "models" / "yoloe_s_curbsight.onnx"   # made by `python -m ml.export_yoloe`
+FROM_SECOND = ("hazardous", "textile", "glass")   # classes the second model answers for (D28)
 RULES_DIR = ROOT / "rules"
 
 PAD_GREY = 114          # the grey Ultralytics fills the letterbox borders with (training used it too)
@@ -232,13 +238,16 @@ def check_class_names(names: dict[int, str]) -> None:
 class Detector:
     """A YOLO model exported to ONNX. Loading takes a moment, so make one and reuse it."""
 
-    def __init__(self, model_path: str | Path = DEFAULT_MODEL):
+    def __init__(self, model_path: str | Path = DEFAULT_MODEL, threads: int | None = None):
         import onnxruntime as ort   # imported here so the rest of the app works without it
 
         model_path = Path(model_path)
         if not model_path.exists():
             raise FileNotFoundError(f"{model_path} not found: export it with `python -m ml.export_onnx <model.pt>`")
-        self.session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+        options = ort.SessionOptions()
+        if threads:                 # None = ONNX Runtime's default: one thread per CPU core
+            options.intra_op_num_threads = threads
+        self.session = ort.InferenceSession(str(model_path), options, providers=["CPUExecutionProvider"])
         model_input = self.session.get_inputs()[0]
         self.input_name = model_input.name
         self.size = int(model_input.shape[2])   # 640: the export fixes the input size
@@ -256,9 +265,37 @@ class Detector:
                 for b, s, c in zip(boxes, scores, class_ids)]
 
 
+class TwoDetectors:
+    """Two models, one answer: each class comes from exactly one of them (decision D28).
+
+    `main` (YOLO11s) scores 0.78 on plastic bags in bins. `second` (YOLOE small) scores better on
+    glass, and on my phone photos found electronics and clothes that YOLO11s missed. Because a class
+    never comes from both, the same item can't be reported twice, so no merging across models is needed.
+    """
+
+    def __init__(self, main, second, from_second: tuple[str, ...] = FROM_SECOND):
+        self.main, self.second = main, second
+        self.from_second = frozenset(from_second)
+        self.name = f"{main.name}+{second.name}"   # saved with each inspection: which models looked
+
+    def detect(self, img: Image.Image, conf: float = CONF) -> list[RawDetection]:
+        found = [d for d in self.main.detect(img, conf=conf) if d.item not in self.from_second]
+        found += [d for d in self.second.detect(img, conf=conf) if d.item in self.from_second]
+        return sorted(found, key=lambda d: -d.confidence)   # most confident first, like one model
+
+
 @lru_cache(maxsize=None)
-def get_detector(model_path: str | Path = DEFAULT_MODEL) -> Detector:
-    """Load the model once per process and reuse it for every photo."""
+def get_detector(model_path: str | Path = DEFAULT_MODEL,
+                 second_path: str | Path = SECOND_MODEL) -> Detector | TwoDetectors:
+    """Load the models once per process and reuse them for every photo.
+
+    Uses both models when the second one's file exists, and YOLO11s alone when it doesn't.
+    Two models get half the CPU cores each. With a full set each, one model's idle threads keep
+    spinning while the other runs, and both together took 0.68 s instead of 0.29 s (problem M23).
+    """
+    if Path(second_path).exists():
+        half = max(1, (os.cpu_count() or 2) // 2)
+        return TwoDetectors(Detector(model_path, threads=half), Detector(second_path, threads=half))
     return Detector(model_path)
 
 

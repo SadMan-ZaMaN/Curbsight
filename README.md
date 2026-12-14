@@ -13,10 +13,10 @@ An inspector photographs an open bin with a phone. CurbSight finds the contamina
 | City rules engine (YAML) | ✅ San Francisco and Boise, from their official guides |
 | Photo ingestion (rotation fix, metadata stripping) | ✅ first version |
 | Detection dataset | ✅ public data converted and merged (TACO, Bower, Mendeley synthetic, Remondis bin-camera frames); own photos optional |
-| Detector | ✅ YOLO11s trained on a free Kaggle GPU; finds plastic bags in held-out bin contents at mAP50 0.78 (see [Results](#results-so-far)) |
-| Photo → verdict pipeline | ✅ `app/pipeline.py`: runs the detector on a CPU with ONNX Runtime (70–160 ms per photo on a laptop, depending on photo size) and judges every item against the city's rules |
+| Detector | ✅ YOLO11s trained on a free Kaggle GPU; finds plastic bags in held-out bin contents at mAP50 0.78. A second, untrained model (YOLOE, which takes class names as text) answers for batteries and electronics, clothing and glass (see [Results](#results-so-far)) |
+| Photo → verdict pipeline | ✅ `app/pipeline.py`: runs the detectors on a CPU with ONNX Runtime (on a laptop, about 0.11 s per phone photo with YOLO11s alone, 0.29 s with both models) and judges every item against the city's rules |
 | Web app backend | ✅ `app/store.py` + `app/api.py`: upload a photo over HTTP → detections and verdicts → saved in SQLite; about 0.1 s per phone-sized photo and 0.4 s per 12 MP photo on a laptop |
-| Inspector's phone screen | ✅ `app/pages.py` + `app/templates/`: take a photo → numbered boxes and a close-up of each item → remove wrong boxes, add missed items → confirm (then locked). Tested in a desktop browser at phone size; not yet on a real phone |
+| Inspector's phone screen | ✅ `app/pages.py` + `app/templates/`: take a photo → numbered boxes and a close-up of each item → remove wrong boxes, add missed items → confirm (then locked). Tested in a desktop browser at phone size and on a real phone (Chrome, through an HTTPS tunnel) |
 | Notices, resident page, dashboard | ⏳ |
 
 ## Repository layout
@@ -62,13 +62,26 @@ All three models were scored in one run on the same held-out test sets (Dec 13, 
 
 Training on images that look like the real job (bin contents seen from above) mattered far more than model size. Other classes (glass, foam, rope, …) have too few test boxes in public data to score reliably; that's what our own photos (`test_own`) are for.
 
+**On our first phone photos of a household bin, YOLO11s found none of the 6 wrong items** (a battery, a remote, clothes, a plastic bag, a tissue, a filter cartridge): it boxed the whole pile as plastic film. So we tried [YOLOE](https://docs.ultralytics.com/models/yoloe/), a YOLO that takes the class names as text instead of being trained on them. Its prompts are the words of each class's definition, averaged per class (`ml/export_yoloe.py`). Scored the same way on the same test sets (Dec 14, 2026, exported `.onnx` files):
+
+| mAP50 | YOLO11s | YOLOE small | YOLOE large |
+|---|---|---|---|
+| `test_bins`: plastic bags in bins | **0.78** | 0.16 | 0.29 |
+| `test_public`: plastic film in litter | **0.54** | 0.26 | 0.36 |
+| `test_public`: glass (20 boxes) | 0.11 | **0.36** | 0.30 |
+
+YOLOE is much worse at plastic bags, so the app runs **both**: YOLO11s for everything except batteries/electronics, clothing and glass, which come from YOLOE small. Only the glass choice has a test score behind it. The public test sets contain no batteries or electronics and only one piece of clothing, so those two come from 5 phone photos of one test bin: YOLOE small found the remote in all 5 and the clothes in 3, and YOLO11s found neither. Neither model found the battery. **Every result is confirmed by the inspector**, who removes wrong boxes and adds missed items.
+
 ## Run the detector on a photo
 
 The app runs the trained model as an ONNX file with ONNX Runtime, so it needs no PyTorch and no GPU. Export it once (this step needs `pip install ultralytics onnx onnxslim`), which also checks that the app finds the same boxes as Ultralytics:
 
 ```powershell
 python -m ml.export_onnx ml/models/curbsight_public_remondis_s.pt
+python -m ml.export_yoloe        # optional second model; downloads about 600 MB into a temporary folder
 ```
+
+Without `ml/models/yoloe_s_curbsight.onnx`, the app runs YOLO11s alone.
 
 ```python
 from app.pipeline import analyze
@@ -125,7 +138,7 @@ City rules are summarized from the official guides of [Recology San Francisco](h
 
 Class mappings were changed from the originals (our 9 classes instead of theirs); see [ml/class_map.yaml](ml/class_map.yaml).
 
-Software: the detector is [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics) (AGPL-3.0), used for training and export; the app runs the exported model with [ONNX Runtime](https://onnxruntime.ai/) (MIT). The web app uses [FastAPI](https://fastapi.tiangolo.com/) (MIT) on [Starlette](https://starlette.dev/) (BSD-3-Clause), [Uvicorn](https://uvicorn.dev/) (BSD-3-Clause), [SQLModel](https://sqlmodel.tiangolo.com/) (MIT) with [SQLAlchemy](https://www.sqlalchemy.org/) (MIT) and SQLite, and [python-multipart](https://github.com/Kludex/python-multipart) (Apache-2.0). The inspector's screen is rendered with [Jinja2](https://jinja.palletsprojects.com/) (BSD-3-Clause) and uses these files, copied into `app/static/vendor/`: [htmx](https://htmx.org/) 2.0.11 (0BSD), the [Tailwind CSS](https://tailwindcss.com/) 4.3.5 browser build (MIT), and the [Public Sans](https://github.com/uswds/public-sans) typeface (SIL Open Font License 1.1, licence file included). Phone testing during development uses [cloudflared](https://github.com/cloudflare/cloudflared) (Apache-2.0), which isn't part of the app.
+Software: the detector is [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics) (AGPL-3.0), used for training and export. The second detector is [YOLOE](https://github.com/THU-MIG/yoloe) (Wang et al., 2025, [arXiv:2503.07465](https://arxiv.org/abs/2503.07465); AGPL-3.0), built with Ultralytics. Its class embeddings are computed once, when the model file is built, by the text model of [MobileCLIP](https://github.com/apple/ml-mobileclip) (Vasu et al., 2024, [arXiv:2311.17049](https://arxiv.org/abs/2311.17049)), which is not shipped with the app. Apple Machine Learning Research Model is licensed under the Apple Machine Learning Research Model License Agreement, which allows research use only; the app runs the exported model with [ONNX Runtime](https://onnxruntime.ai/) (MIT). The web app uses [FastAPI](https://fastapi.tiangolo.com/) (MIT) on [Starlette](https://starlette.dev/) (BSD-3-Clause), [Uvicorn](https://uvicorn.dev/) (BSD-3-Clause), [SQLModel](https://sqlmodel.tiangolo.com/) (MIT) with [SQLAlchemy](https://www.sqlalchemy.org/) (MIT) and SQLite, and [python-multipart](https://github.com/Kludex/python-multipart) (Apache-2.0). The inspector's screen is rendered with [Jinja2](https://jinja.palletsprojects.com/) (BSD-3-Clause) and uses these files, copied into `app/static/vendor/`: [htmx](https://htmx.org/) 2.0.11 (0BSD), the [Tailwind CSS](https://tailwindcss.com/) 4.3.5 browser build (MIT), and the [Public Sans](https://github.com/uswds/public-sans) typeface (SIL Open Font License 1.1, licence file included). Phone testing during development uses [cloudflared](https://github.com/cloudflare/cloudflared) (Apache-2.0), which isn't part of the app.
 
 ## License
 
