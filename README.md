@@ -19,7 +19,7 @@ An inspector photographs an open bin with a phone. CurbSight finds the contamina
 | Inspector's phone screen | ✅ `app/pages.py` + `app/templates/`: take a photo → numbered boxes and a close-up of each item → remove wrong boxes, add missed items → confirm (then locked). Tested in a desktop browser at phone size and on a real phone (Chrome, through an HTTPS tunnel) |
 | Resident's notice | ✅ after the inspector confirms: the photo with the wrong items numbered, and the city's fix for each, on a phone or printed (one page on Letter or A4). Each item's verdict is saved at confirmation, so a later change to the rules can't change a notice already given |
 | Dashboard | ⏳ |
-| Deployment | 🔄 a Docker image, measured under a free server's limits (below); the live link is next |
+| Deployment | ✅ live at **https://curbsight.onrender.com** (Render's free server: it sleeps when idle, so the first visit can take about a minute, then about 7–8 s a photo). A public demo: no locations are kept, and anyone with the link can see the photos |
 
 ## Repository layout
 
