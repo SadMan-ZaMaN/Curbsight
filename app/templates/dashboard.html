@@ -26,6 +26,9 @@
   .trend .cross { stroke: var(--axis); stroke-width: 1; visibility: hidden; pointer-events: none; }
   .trend .hit:hover + .cross, .trend .hit:focus + .cross { visibility: visible; }
   .bar { background: var(--tagged); border-radius: 0 4px 4px 0; }
+  .ranges .whisker { stroke: var(--tagged); stroke-width: 2; stroke-linecap: round; }
+  .ranges .estimate { fill: var(--tagged); stroke: var(--color-paper); stroke-width: 2; }
+  .ranges .zero { stroke: var(--color-muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
   #tip { pointer-events: none; }
   #map { height: 30rem; }
   .leaflet-container { font: inherit; }
@@ -69,6 +72,42 @@
         <div><dt class="text-sm text-muted">Notices left</dt><dd class="text-2xl font-bold">{{ "{:,}".format(notices) }}</dd>
              <dd class="text-xs text-muted">tagged routes only</dd></div>
       </dl>
+    </section>
+
+    {%- set main = impact[0] %}
+    {%- set one = impact[1] %}
+    <section class="rounded-md bg-paper p-4" aria-labelledby="h-impact">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="h-impact" class="text-lg font-bold">Did the tags work?</h2>
+        <span class="text-xs font-semibold uppercase tracking-wide text-muted">{{ summary.label }}</span>
+      </div>
+      <p class="mt-2 text-base">From weeks 1–2 to weeks {{ weeks - 1 }}–{{ weeks }}, tagged routes changed by
+        {{ main.tagged }} points and control routes by {{ main.control }}. Control routes show what happened anyway,
+        so the tags' effect is the difference: <strong>{{ main.did }} points</strong>
+        (95% interval {{ main.low }} to {{ main.high }}).
+        {%- if main.clear_of_zero %} Zero is outside the interval: this design can tell the effect from none.{% endif %}</p>
+      <svg class="ranges mt-3 block w-full h-auto" viewBox="0 0 {{ ranges.width }} {{ ranges.height }}" role="img"
+           aria-label="Effect of tagging in points, with 95% intervals: {% for r in ranges.rows %}{{ r.name }} {{ r.label }}, {{ r.range }}{% if not loop.last %}; {% endif %}{% endfor %}">
+        {%- for x, label in ranges.ticks %}
+        <text x="{{ x }}" y="11" font-size="11" fill="var(--color-muted)"
+              text-anchor="{{ 'start' if loop.first else ('end' if loop.last else 'middle') }}">{{ label }}</text>
+        {%- endfor %}
+        {%- for r in ranges.rows %}
+        <text x="12" y="{{ r.y - 12 }}" font-size="11" fill="var(--color-ink)">{{ r.name }}</text>
+        <text x="328" y="{{ r.y - 12 }}" font-size="11" font-weight="600" fill="var(--color-ink)" text-anchor="end">{{ r.label }} ({{ r.range }})</text>
+        {#- Zero as a short dashed mark on each row, so it never runs through the numbers above. #}
+        <line class="zero" x1="{{ ranges.zero }}" x2="{{ ranges.zero }}" y1="{{ r.y - 9 }}" y2="{{ r.y + 9 }}"/>
+        <line class="whisker" x1="{{ r.x1 }}" x2="{{ r.x2 }}" y1="{{ r.y }}" y2="{{ r.y }}"/>
+        <circle class="estimate" cx="{{ r.x }}" cy="{{ r.y }}" r="5"/>
+        {%- endfor %}
+      </svg>
+      <p class="mt-1 text-xs text-muted">Points of contamination, tagged routes' change minus control routes'. The dashed line is zero: no effect. Each range is the middle 95% of {{ "{:,}".format(draws) }} bootstrap resamples of the carts.</p>
+      <p class="mt-3 text-sm">With <strong>one</strong> inspection before and one after, the estimate is {{ one.did }}
+        and its interval runs from {{ one.low }} to {{ one.high }}{% if not one.clear_of_zero %}: it includes zero, so that
+        design couldn't tell. Two inspections on each side could{% endif %}.</p>
+      <p class="mt-2 text-sm text-muted">Check: the simulation was built with an effect of {{ main.put_in }} points over these
+        weeks; the interval {{ "contains" if main.contains_put_in else "misses" }} it. This shows the method, not that
+        CurbSight's notices work: that needs a real pilot.</p>
     </section>
 
     <section class="rounded-md bg-paper p-4" aria-labelledby="h-map">

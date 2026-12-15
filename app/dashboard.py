@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
 
-from app import charts, records, sim
+from app import charts, impact, records, sim
 from app.models import Inspection
 from app.store import Context
 
@@ -40,6 +40,8 @@ def register_dashboard(app: FastAPI, ctx: Context, templates: Jinja2Templates) -
         trend = charts.trend_chart(summary.dates, [charts.Series("tagged", TAGGED, tagged),
                                                    charts.Series("control", CONTROL, control)])
         top = charts.bars([(rules.items[item].name["en"], count) for item, count in summary.top_items])
+        found = impact.estimates(city)          # [two inspections each side (the headline), one each side]
+        ranges = charts.interval_chart([(e.name, e.did * 100, e.low * 100, e.high * 100) for e in found])
         return templates.TemplateResponse(request, "dashboard.html", {
             "summary": summary, "trend": trend, "top": top,
             "city_name": rules.jurisdiction.name, "bin_name": rules.bins[sim.BIN_TYPE]["en"],
@@ -51,6 +53,14 @@ def register_dashboard(app: FastAPI, ctx: Context, templates: Jinja2Templates) -
                        "tagged_from": charts.pct_label(tagged[0]), "tagged_to": charts.pct_label(tagged[-1]),
                        "control_from": charts.pct_label(control[0]), "control_to": charts.pct_label(control[-1])},
             "dates": [charts.short_date(d) for d in summary.dates],
+            # Key names mustn't be dict methods (clear, values, items, ...): Jinja's `x.clear` finds the method first.
+            "impact": [{"name": e.name, "carts": e.carts, "clear_of_zero": e.clear_of_zero,
+                        "tagged": charts.points_label(e.tagged_change * 100),
+                        "control": charts.points_label(e.control_change * 100),
+                        "did": charts.points_label(e.did * 100), "low": charts.points_label(e.low * 100),
+                        "high": charts.points_label(e.high * 100), "put_in": charts.points_label(e.put_in * 100),
+                        "contains_put_in": e.low <= e.put_in <= e.high} for e in found],
+            "ranges": ranges, "draws": impact.DRAWS,
             "map_data": {"routes": [r.model_dump() for r in summary.routes],
                          "carts": [c.model_dump() for c in summary.carts],
                          "dates": [charts.short_date(d) for d in summary.dates]},
