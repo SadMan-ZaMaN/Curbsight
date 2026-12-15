@@ -161,6 +161,7 @@ class SimCart(BaseModel):
     longitude: float
     contaminated_last: bool     # at the last inspection
     weeks_contaminated: int     # how many of the inspections found something
+    contaminated_in: list[int]  # which weeks found something, for the map's week slider
 
 
 class SimRouteSummary(BaseModel):
@@ -192,10 +193,12 @@ def summarize_city(city: SimCity) -> SimSummary:
         for item in v.items:
             counts[item] = counts.get(item, 0) + 1
     last: dict[str, SimVisit] = {}
-    times: dict[str, int] = {}
+    weeks: dict[str, list[int]] = {}
     for v in city.visits:                       # in week order within each cart, so the last one wins
         last[v.cart] = v
-        times[v.cart] = times.get(v.cart, 0) + v.contaminated
+        weeks.setdefault(v.cart, [])
+        if v.contaminated:
+            weeks[v.cart].append(v.week)
     return SimSummary(
         city=city.city, bin_type=city.bin_type,
         dates=[city.first_week + timedelta(days=7 * w) for w in range(city.weeks)],
@@ -204,6 +207,7 @@ def summarize_city(city: SimCity) -> SimSummary:
         tagged_rates=weekly_rates(city, tagged=True), control_rates=weekly_rates(city, tagged=False),
         top_items=sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])),
         carts=[SimCart(route=v.route, cart=v.cart, latitude=v.latitude, longitude=v.longitude,
-                       contaminated_last=v.contaminated, weeks_contaminated=times[v.cart])
+                       contaminated_last=v.contaminated, weeks_contaminated=len(weeks[v.cart]),
+                       contaminated_in=weeks[v.cart])
                for v in last.values()],
     )

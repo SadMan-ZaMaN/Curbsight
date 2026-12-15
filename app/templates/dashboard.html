@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{#- The city's dashboard (step 3.7, D35). Everything on it comes from the simulated city (app/sim.py, D34),
+    so the page says "Simulated data" at the top, on the map, on each chart and in the export's file name.
+    The charts are SVG drawn from app/charts.py's numbers; dashboard.js adds the map and the hover readout. -#}
+{% block title %}City dashboard{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="/static/vendor/leaflet-1.9.4/leaflet.css">
+<style>
+  /* Two series, checked with the dataviz palette validator (light on #fff, dark on #121212). Orange is
+     2.88:1 on white, so its values are also written out (end labels, the table under the chart). */
+  .viz { --tagged: light-dark(#257de0, #338ced); --control: light-dark(#f47230, #e76624);
+         --grid: light-dark(#e7e7e7, #303030); --axis: light-dark(#c2c2c2, #474747); }
+  .viz .tagged { stroke: var(--tagged); }
+  .viz .control { stroke: var(--control); }
+  .viz circle.tagged { fill: var(--tagged); }      /* only the end dots are filled: a filled polyline is a blob */
+  .viz circle.control { fill: var(--control); }
+  .key { display: inline-block; width: 14px; height: 0; border-top: 2px solid; vertical-align: middle; }
+  .key.tagged { border-color: var(--tagged); }
+  .key.control { border-color: var(--control); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+  .trend polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .trend circle { stroke: var(--color-paper); stroke-width: 2; }
+  .trend .hit { fill: transparent; stroke: none; outline: none; }
+  /* The crosshair must not take the pointer from the hover column under it, or the readout flickers. */
+  .trend .cross { stroke: var(--axis); stroke-width: 1; visibility: hidden; pointer-events: none; }
+  .trend .hit:hover + .cross, .trend .hit:focus + .cross { visibility: visible; }
+  .bar { background: var(--tagged); border-radius: 0 4px 4px 0; }
+  #tip { pointer-events: none; }
+  #map { height: 30rem; }
+  .leaflet-container { font: inherit; }
+  .route-name { font-size: 12px; font-weight: 700; padding: 0 4px; }
+  .stamp { background: var(--color-tag); color: #141414; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div data-cart="recycling" class="viz min-h-screen bg-well pb-10">
+  <header class="band px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-5 text-white">
+    <div class="mx-auto max-w-3xl">
+      <div class="flex items-baseline justify-between gap-3">
+        <a href="/" class="text-lg font-extrabold tracking-tight">CurbSight</a>
+        <a href="/" class="text-sm text-white/80 underline underline-offset-2">Inspect a cart</a>
+      </div>
+      <h1 class="mt-3 text-2xl font-extrabold tracking-tight">City dashboard</h1>
+      <p class="mt-1 text-base">{{ city_name }} · {{ bin_name }} · {{ dates[0] }} – {{ dates[-1] }}</p>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-3xl space-y-4 px-4 pt-4">
+    <section class="stamp rounded-md px-4 py-3" aria-label="About this data">
+      <p class="text-sm font-extrabold uppercase tracking-wide">{{ summary.label }}</p>
+      <p class="mt-1 text-sm">Every cart and inspection here is made up, by a program with a fixed seed. Only the
+        size of the tagging effect comes from a real study: Spokane, 2020, where customised tags cut
+        contamination by 12.9 points and routes without tags fell by 3.4.</p>
+    </section>
+
+    <section class="rounded-md bg-paper p-4" aria-labelledby="h-result">
+      <h2 id="h-result" class="text-sm font-semibold text-muted">Tagged routes, {{ dates[0] }} to {{ dates[-1] }}</h2>
+      <p class="mt-1 text-5xl font-extrabold tracking-tight">{{ "%+.1f" | format(change.tagged) | replace("-", "−") }} points</p>
+      <p class="mt-2 text-base">Contamination fell from {{ change.tagged_from }} to {{ change.tagged_to }} of carts.
+        On control routes, with no tags, it went from {{ change.control_from }} to {{ change.control_to }}
+        ({{ "%+.1f" | format(change.control) | replace("-", "−") }} points).</p>
+      <dl class="mt-4 grid grid-cols-3 gap-3 border-t border-rule pt-4">
+        <div><dt class="text-sm text-muted">Inspections</dt><dd class="text-2xl font-bold">{{ "{:,}".format(visits) }}</dd>
+             <dd class="text-xs text-muted">{{ carts }} carts × {{ weeks }} weeks</dd></div>
+        <div><dt class="text-sm text-muted">Contaminated</dt><dd class="text-2xl font-bold">{{ "{:,}".format(dirty) }}</dd>
+             <dd class="text-xs text-muted">{{ dirty_share }} of inspections</dd></div>
+        <div><dt class="text-sm text-muted">Notices left</dt><dd class="text-2xl font-bold">{{ "{:,}".format(notices) }}</dd>
+             <dd class="text-xs text-muted">tagged routes only</dd></div>
+      </dl>
+    </section>
+
+    <section class="rounded-md bg-paper p-4" aria-labelledby="h-map">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="h-map" class="text-lg font-bold">Routes and carts</h2>
+        <span class="text-xs font-semibold uppercase tracking-wide text-muted">{{ summary.label }}</span>
+      </div>
+      <label class="mt-3 block text-sm">
+        <span class="font-semibold">Week <output id="week-out">{{ weeks }} · {{ dates[-1] }}</output></span>
+        <input id="week" type="range" min="1" max="{{ weeks }}" value="{{ weeks }}" step="1"
+               class="mt-1 block w-full accent-[#1f5fae]">
+      </label>
+      <div id="map" class="mt-3 rounded-md border border-rule bg-well" role="region"
+           aria-label="Map of the six simulated routes in San Francisco's Sunset district"></div>
+      <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <li><span class="key tagged"></span> {{ trend.series[0].name }}</li>
+        <li><span class="key control"></span> {{ trend.series[1].name }}</li>
+        <li><span class="dot bg-tag outline-2 outline-ink -outline-offset-1"></span> Contaminated that week</li>
+        <li><span class="dot bg-paper outline-1 outline-muted"></span> Clean</li>
+      </ul>
+      <noscript><p class="mt-2 text-sm text-muted">The map needs JavaScript. The charts below don't.</p></noscript>
+    </section>
+
+    <section class="rounded-md bg-paper p-4" aria-labelledby="h-trend">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="h-trend" class="text-lg font-bold">Share of carts contaminated, week by week</h2>
+        <span class="text-xs font-semibold uppercase tracking-wide text-muted">{{ summary.label }}</span>
+      </div>
+      <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        {%- for s in trend.series %}
+        <li><span class="key {{ s.key }}"></span> {{ s.name }}</li>
+        {%- endfor %}
+      </ul>
+      <div class="relative mt-2">
+        <svg class="trend block w-full h-auto" viewBox="0 0 {{ trend.width }} {{ trend.height }}" role="img"
+             aria-label="Line chart: tagged routes fall from {{ change.tagged_from }} to {{ change.tagged_to }}, control routes from {{ change.control_from }} to {{ change.control_to }}">
+          {%- for y, label in trend.ticks %}
+          <line x1="{{ trend.left }}" x2="{{ trend.right }}" y1="{{ y }}" y2="{{ y }}"
+                stroke="{{ 'var(--axis)' if loop.first else 'var(--grid)' }}" stroke-width="1"/>
+          <text x="{{ trend.left - 6 }}" y="{{ y + 4 }}" text-anchor="end" font-size="11" fill="var(--color-muted)">{{ label }}</text>
+          {%- endfor %}
+          {%- for x, label in trend.dates %}
+          <text x="{{ x }}" y="{{ trend.bottom + 18 }}" text-anchor="middle" font-size="11" fill="var(--color-muted)">{{ label }}</text>
+          {%- endfor %}
+          {%- for s in trend.series %}
+          <polyline class="{{ s.key }}" points="{{ s.points }}"/>
+          <circle class="{{ s.key }}" cx="{{ s.end[0] }}" cy="{{ s.end[1] }}" r="4"/>
+          {%- if s.end_label %}
+          <text x="{{ s.end[0] + 8 }}" y="{{ s.end[1] + 4 }}" font-size="12" font-weight="600" fill="var(--color-ink)">{{ s.end_label }}</text>
+          {%- endif %}
+          {%- endfor %}
+          {%- for c in trend.columns %}
+          <rect class="hit" x="{{ c.left }}" y="{{ trend.top }}" width="{{ c.width }}" height="{{ trend.bottom - trend.top }}"
+                tabindex="0" data-x="{{ c.x }}" data-date="{{ c.date }}"
+                data-values="{% for key, name, value in c.readings %}{{ key }}|{{ name }}|{{ value }}{% if not loop.last %};{% endif %}{% endfor %}"
+                aria-label="{{ c.date }}: {% for key, name, value in c.readings %}{{ name }} {{ value }}{% if not loop.last %}, {% endif %}{% endfor %}"/>
+          <line class="cross" x1="{{ c.x }}" x2="{{ c.x }}" y1="{{ trend.top }}" y2="{{ trend.bottom }}"/>
+          {%- endfor %}
+        </svg>
+        <div id="tip" class="absolute hidden rounded-md border border-rule bg-paper px-3 py-2 text-sm shadow-md" role="status"></div>
+      </div>
+      <details class="mt-3 text-sm">
+        <summary class="cursor-pointer font-semibold">The numbers as a table</summary>
+        <table class="mt-2 w-full text-left tabular-nums">
+          <thead><tr class="border-b border-rule"><th class="py-1 font-semibold">Week of</th>
+            {%- for s in trend.series %}<th class="py-1 font-semibold">{{ s.name }}</th>{% endfor %}</tr></thead>
+          <tbody>
+          {%- for c in trend.columns %}
+            <tr class="border-b border-rule/60"><td class="py-1">{{ c.date }}</td>
+              {%- for key, name, value in c.readings %}<td class="py-1">{{ value }}</td>{% endfor %}</tr>
+          {%- endfor %}
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    <section class="rounded-md bg-paper p-4" aria-labelledby="h-top">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="h-top" class="text-lg font-bold">What was in the wrong cart</h2>
+        <span class="text-xs font-semibold uppercase tracking-wide text-muted">{{ summary.label }}</span>
+      </div>
+      <p class="mt-1 text-sm text-muted">Items found over all {{ weeks }} weeks. One cart can hold several.</p>
+      <ol class="mt-3 space-y-2">
+        {%- for row in top %}
+        <li>
+          <div class="text-sm">{{ row.name }}</div>
+          <div class="flex items-center gap-2">
+            {#- Every bar is the same share of (row width − room for the number), so lengths stay proportional. #}
+            <div class="bar h-3" style="width: calc((100% - 3rem) * {{ row.width / 100 }})"></div>
+            <span class="text-sm font-semibold tabular-nums">{{ row.count }}</span>
+          </div>
+        </li>
+        {%- endfor %}
+      </ol>
+    </section>
+
+    <section class="rounded-md bg-paper p-4" aria-labelledby="h-records">
+      <h2 id="h-records" class="text-lg font-bold">SB 1383 records</h2>
+      <p class="mt-1 text-sm">California's rules ask a city to keep its route reviews and a copy of every notice for
+        five years (14 CCR §18984.6, §18995.2). Each download is one row per inspected cart: date, route, what
+        was wrong, and whether a notice was left. Whether a cart was emptied into the landfill isn't recorded:
+        the hauler decides that, not the inspector.</p>
+      <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+        <a href="/dashboard/records.csv" download
+           class="inline-flex min-h-12 items-center justify-center rounded-md bg-ink px-4 font-semibold text-paper">Simulated records (CSV, {{ "{:,}".format(visits) }} rows)</a>
+        <a href="/inspections.csv" download
+           class="inline-flex min-h-12 items-center justify-center rounded-md border-2 border-ink px-4 font-semibold">My confirmed inspections (CSV)</a>
+      </div>
+    </section>
+  </main>
+</div>
+<script type="application/json" id="map-data">{{ map_data | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/vendor/leaflet-1.9.4/leaflet.js"></script>
+<script src="/static/dashboard.js"></script>
+{% endblock %}

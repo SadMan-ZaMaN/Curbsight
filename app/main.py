@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.api import register_api
+from app.dashboard import register_dashboard
 from app.models import make_engine
 from app.pages import register_pages
 from app.pipeline import ROOT, Detector, get_cities
@@ -46,6 +47,7 @@ def create_app(storage: Path = STORAGE, detector: Detector | None = None,
 
     register_api(app, ctx)
     show_refusal_on_page = register_pages(app, ctx, templates)
+    register_dashboard(app, ctx, templates)
     app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 
     @app.exception_handler(InspectionError)
