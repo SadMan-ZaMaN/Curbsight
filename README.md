@@ -18,7 +18,7 @@ An inspector photographs an open bin with a phone. CurbSight finds the contamina
 | Web app backend | ✅ `app/store.py` + `app/api.py`: upload a photo over HTTP → detections and verdicts → saved in SQLite; about 0.1 s per phone-sized photo and 0.4 s per 12 MP photo on a laptop |
 | Inspector's phone screen | ✅ `app/pages.py` + `app/templates/`: take a photo → numbered boxes and a close-up of each item → remove wrong boxes, add missed items → confirm (then locked). Tested in a desktop browser at phone size and on a real phone (Chrome, through an HTTPS tunnel) |
 | Resident's notice | ✅ after the inspector confirms: the photo with the wrong items numbered, and the city's fix for each, on a phone or printed (one page on Letter or A4), in any language the city's rules file has (English and Spanish for Boise; English, Spanish and Chinese for San Francisco). Each item's verdict is saved at confirmation, so a later change to the rules can't change a notice already given. The printed notice has a QR code to the resident's own page, at a link with 256 random bits that can't be guessed from the notice number. The Spanish and Chinese texts were written with an AI tool and haven't been checked by a native speaker |
-| Dashboard | ⏳ |
+| Dashboard | 🔄 its data is ready: a **simulated** city (`app/sim.py`), eight weeks of recycling-cart inspections on six San Francisco routes, half of them tagged. Made up, and labelled so everywhere; only the size of the tagging effect comes from a real study (Spokane County and City, 2020: −12.9 percentage points on tagged routes, −3.4 on routes without tags). The map and charts are next |
 | Deployment | ✅ live at **https://curbsight.onrender.com** (Render's free server: it sleeps when idle, so the first visit can take about a minute, then about 7–8 s a photo). A public demo: no locations are kept, and anyone with the link can see the photos |
 
 ## Repository layout
@@ -112,6 +112,7 @@ Then open **http://127.0.0.1:8000** for the inspector's screen (on a laptop, "Ta
 | `GET /api/inspections` · `GET /api/inspections/{id}` | read them back; add `?lang=es` for Spanish texts |
 | `GET /api/inspections/{id}/photo` | the stored photo: upright, at most 1600 px, with its metadata (GPS, phone model) removed |
 | `GET /api/cities` | the cities and their bin names |
+| `GET /api/simulated` | **simulated data** for the dashboard: weekly contamination per route, tagged vs untagged routes, top items, each cart's last state |
 | `GET /inspections/{id}/notice?lang=es` | the resident's notice for a confirmed inspection (a page to read or print), with a QR code to the resident's page |
 | `GET /r/{token}?lang=es` | the resident's page, opened from that QR code: the same notice, without the inspector's links |
 

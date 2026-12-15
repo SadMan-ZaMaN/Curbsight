@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, File, Form, Query, UploadFile
 from fastapi.responses import FileResponse
 from sqlmodel import Session, col, select
 
-from app import store
+from app import sim, store
 from app.models import Inspection
 from app.store import CityOut, Context, InspectionError, InspectionOut
 
@@ -24,6 +24,11 @@ def register_api(app: FastAPI, ctx: Context) -> None:
     def list_cities() -> list[CityOut]:
         return [CityOut(id=r.jurisdiction.id, name=r.jurisdiction.name, languages=r.languages, bins=r.bins)
                 for r in ctx.cities.values()]
+
+    @app.get("/api/simulated", response_model=sim.SimSummary)
+    def simulated() -> sim.SimSummary:
+        """SIMULATED DATA for the dashboard: a made-up city's eight weeks of inspections (app/sim.py)."""
+        return sim.summarize_city(sim.simulated_city(ctx.rules_for(sim.CITY)))
 
     @app.post("/api/inspections", status_code=201, response_model=InspectionOut)
     def create_inspection(
