@@ -4,6 +4,8 @@ Each test gets its own temporary storage folder and a fake detector, so no model
 and nothing is written to the real storage/.
 """
 import io
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -78,6 +80,47 @@ def test_upload_is_analysed_saved_and_returned(tmp_path):
     inspections, detections = rows(tmp_path)
     assert len(inspections) == 1 and len(detections) == 2
     assert all(d.inspection_id == body["id"] for d in detections)
+
+
+def test_photos_are_analysed_one_at_a_time(tmp_path):
+    """Three uploads at once must not run the models side by side (on a small server: 45-55 s each, memory full)."""
+    class SlowDetector(FakeDetector):
+        def __init__(self):
+            super().__init__()
+            self.count = threading.Lock()
+            self.running = self.most = 0
+
+        def detect(self, img, conf=0.25):
+            with self.count:
+                self.running += 1
+                self.most = max(self.most, self.running)
+            time.sleep(0.2)                            # long enough for the other uploads to arrive
+            with self.count:
+                self.running -= 1
+            return []
+
+    detector = SlowDetector()
+    client = TestClient(create_app(storage=tmp_path, detector=detector, cities=CITIES))
+    codes = []
+    uploads = [threading.Thread(target=lambda: codes.append(upload(client).status_code)) for _ in range(3)]
+    for t in uploads:
+        t.start()
+    for t in uploads:
+        t.join()
+    assert codes == [201, 201, 201]
+    assert detector.most == 1
+
+
+def test_a_public_demo_keeps_no_location(tmp_path):
+    """Anyone can read a public demo's inspections, so a visitor's location must never be stored (D32)."""
+    client = make_client(tmp_path, GLASS, public_demo=True)
+    body = upload(client, route="R4", latitude=43.6, longitude=-116.2).json()
+    assert body["latitude"] is None and body["longitude"] is None
+    assert body["route"] == "R4"                               # everything else is kept as usual
+    inspections, _ = rows(tmp_path)
+    assert inspections[0].latitude is None and inspections[0].longitude is None
+    listed = client.get("/api/inspections").json()
+    assert listed[0]["latitude"] is None
 
 
 def test_same_upload_is_fine_in_san_francisco(tmp_path):

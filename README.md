@@ -19,6 +19,7 @@ An inspector photographs an open bin with a phone. CurbSight finds the contamina
 | Inspector's phone screen | ✅ `app/pages.py` + `app/templates/`: take a photo → numbered boxes and a close-up of each item → remove wrong boxes, add missed items → confirm (then locked). Tested in a desktop browser at phone size and on a real phone (Chrome, through an HTTPS tunnel) |
 | Resident's notice | ✅ after the inspector confirms: the photo with the wrong items numbered, and the city's fix for each, on a phone or printed (one page on Letter or A4). Each item's verdict is saved at confirmation, so a later change to the rules can't change a notice already given |
 | Dashboard | ⏳ |
+| Deployment | 🔄 a Docker image, measured under a free server's limits (below); the live link is next |
 
 ## Repository layout
 
@@ -27,6 +28,7 @@ app/      the product: rules engine, pipeline, web app
 ml/       data preparation, training and evaluation
 rules/    one YAML file per city (what goes in which bin)
 tests/    automated tests (pytest)
+Dockerfile  the web app, the rules and both models in one container (see Run it in Docker)
 ```
 
 ## Data
@@ -82,7 +84,11 @@ python -m ml.export_onnx ml/models/curbsight_public_remondis_s.pt
 python -m ml.export_yoloe        # optional second model; downloads about 600 MB into a temporary folder
 ```
 
-Without `ml/models/yoloe_s_curbsight.onnx`, the app runs YOLO11s alone.
+Without `ml/models/yoloe_s_curbsight.onnx`, the app runs YOLO11s alone. Instead of exporting, you can download both exported files from the project's GitHub release; each is checked against its SHA-256 checksum:
+
+```powershell
+python -m ml.get_models
+```
 
 ```python
 from app.pipeline import analyze
@@ -116,6 +122,19 @@ cloudflared tunnel --url http://127.0.0.1:8000
 
 The app has no login yet: anyone with that address can see the inspections, including locations, so stop the tunnel (Ctrl+C) when you're done.
 
+## Run it in Docker
+
+The `Dockerfile` packs the app, the city rules and both models into one image (672 MB) that any Docker host can run:
+
+```powershell
+docker build -t curbsight .
+docker run --rm -p 8000:8000 curbsight
+```
+
+Then open http://localhost:8000. The image is set up as a **public demo**: it keeps no locations, the screen warns that anyone with the link can see the photos, and its data lives in `/tmp`, so it's gone when the container restarts. Built from a fresh clone, it downloads the models from the GitHub release.
+
+It is made to fit a small free server. Measured on 2026-12-14 with Docker's limits, for one 12-megapixel photo: 0.55–0.60 s of analysis (0.7–0.8 s for the whole upload) with 2 CPUs, and 6.7–7.8 s (8–10 s for the whole upload) with 0.1 CPU and 512 MB of memory, the size of a free Render web service. Photos sent at the same time are analysed one after another, so memory stays under the limit.
+
 ## Run the tests
 
 ```powershell
@@ -124,6 +143,8 @@ python -m venv .venv
 pip install -r requirements.txt
 pytest
 ```
+
+`requirements-app.txt` lists only what the web app needs, pinned to the versions the tests passed with; the Docker image installs that one. `requirements.txt` adds the test and data tools.
 
 ## Credits
 

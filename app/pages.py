@@ -117,7 +117,7 @@ def register_pages(app: FastAPI, ctx: Context,
         data = {
             "cities": [(city_id, rules.jurisdiction.name) for city_id, rules in ctx.cities.items()],
             "bin_types": [(b, BIN_LABELS[b]) for b in BIN_TYPES],
-            "insp": insp, "out": None, "error": error,
+            "insp": insp, "out": None, "error": error, "public_demo": ctx.public_demo,
         }
         if insp is not None:
             rules = ctx.rules_for(insp.city)

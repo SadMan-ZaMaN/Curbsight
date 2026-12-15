@@ -1,0 +1,11 @@
+# An allowlist: everything is left out of the image except what the running app needs.
+# So private notes, my photos and the database (storage/) can never slip into it.
+*
+!requirements-app.txt
+!app/
+!rules/
+!ml/__init__.py
+!ml/get_models.py
+!ml/models/curbsight_public_remondis_s.onnx
+!ml/models/yoloe_s_curbsight.onnx
+**/__pycache__

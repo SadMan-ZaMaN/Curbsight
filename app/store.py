@@ -6,6 +6,7 @@ app/api.py (JSON for programs) and app/pages.py (HTML for people) are thin layer
 functions, so a verdict can never differ between the two. A refused request raises
 InspectionError with the HTTP status to answer with; app/main.py turns it into JSON or HTML.
 """
+import threading
 from collections.abc import Iterator
 from typing import BinaryIO
 from dataclasses import dataclass
@@ -34,6 +35,11 @@ class InspectionError(Exception):
         self.message = message
 
 
+# One photo at a time: opening, analysing and saving it. On a server with 0.1 CPU and 512 MB, three
+# 12 MP photos sent at once took 45-55 s each and filled all 512 MB; one after another, about 6.5 s each.
+ONE_PHOTO_AT_A_TIME = threading.Lock()
+
+
 @dataclass
 class Context:
     """What every route needs. create_app() builds one; tests build theirs with fakes."""
@@ -42,6 +48,7 @@ class Context:
     cities: dict[str, CityRules]
     detector: Detector | None             # None = load the real model on the first upload
     max_upload_bytes: int
+    public_demo: bool = False             # True on a public link: no locations kept (D32)
 
     def session(self) -> Iterator[Session]:
         """One database session per request, closed afterwards (used as a FastAPI dependency)."""
@@ -147,23 +154,26 @@ def create_inspection(ctx: Context, session: Session, photo: BinaryIO, city: str
     data = photo.read(ctx.max_upload_bytes + 1)    # never read more than the limit
     if len(data) > ctx.max_upload_bytes:
         raise InspectionError(413, f"photo larger than {ctx.max_upload_bytes // (1024 * 1024)} MB")
-    try:
-        img = open_image(data)
-    except (OSError, Image.DecompressionBombError):   # OSError includes "cannot identify image file"
-        raise InspectionError(422, "the upload is not a readable image")
+    if ctx.public_demo:                           # anyone can read a public demo's inspections (D32)
+        latitude = longitude = None
 
-    analysis = analyze(img, city, bin_type, detector=ctx.detector or get_detector(), cities=ctx.cities)
+    with ONE_PHOTO_AT_A_TIME:                     # everything that holds the full-size photo in memory
+        try:
+            img = open_image(data)
+        except (OSError, Image.DecompressionBombError):   # OSError includes "cannot identify image file"
+            raise InspectionError(422, "the upload is not a readable image")
+        analysis = analyze(img, city, bin_type, detector=ctx.detector or get_detector(), cities=ctx.cities)
 
-    insp = Inspection(city=city, bin_type=bin_type, route=route or None, latitude=latitude, longitude=longitude,
-                      image_width=analysis.image_size[0], image_height=analysis.image_size[1],
-                      model=analysis.model, seconds=analysis.seconds,
-                      contaminated=analysis.contaminated, hazard=analysis.hazard)
-    session.add(insp)
-    for d in analysis.detections:
-        x1, y1, x2, y2 = d.box
-        session.add(Detection(inspection=insp, item=d.item, confidence=d.confidence, x1=x1, y1=y1, x2=x2, y2=y2))
-    session.flush()                               # the database hands out insp.id (not committed yet)
-    save_photo(img, ctx.photos / f"{insp.id}.jpg")    # if this fails, the rows are rolled back
+        insp = Inspection(city=city, bin_type=bin_type, route=route or None, latitude=latitude, longitude=longitude,
+                          image_width=analysis.image_size[0], image_height=analysis.image_size[1],
+                          model=analysis.model, seconds=analysis.seconds,
+                          contaminated=analysis.contaminated, hazard=analysis.hazard)
+        session.add(insp)
+        for d in analysis.detections:
+            x1, y1, x2, y2 = d.box
+            session.add(Detection(inspection=insp, item=d.item, confidence=d.confidence, x1=x1, y1=y1, x2=x2, y2=y2))
+        session.flush()                           # the database hands out insp.id (not committed yet)
+        save_photo(img, ctx.photos / f"{insp.id}.jpg")    # if this fails, the rows are rolled back
     session.commit()
     session.refresh(insp)
     return insp

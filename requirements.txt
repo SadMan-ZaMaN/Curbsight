@@ -1,17 +1,7 @@
 # Packages the project needs. Install with:  pip install -r requirements.txt
-# More will be added as we reach each phase.
+# The web app's own list is requirements-app.txt (pinned; the Docker image installs only that one).
 
-pydantic>=2.7,<3     # validates the city rules files
-PyYAML>=6.0,<7       # reads the city rules files (.yaml)
-Pillow>=10.4         # opens, rotates and saves photos
-pillow-heif>=0.18    # lets Pillow open iPhone .HEIC photos
+-r requirements-app.txt
 pytest>=8.0          # runs the automated tests
 pyarrow>=17          # reads the Bower dataset's .parquet file (ml/get_bower.py)
-numpy>=1.26          # the detector's input and output arrays (app/pipeline.py)
-onnxruntime>=1.18    # runs the exported detector on a plain CPU (app/pipeline.py); no PyTorch needed
-fastapi>=0.115       # the web app's HTTP endpoints (app/main.py)
-uvicorn>=0.30        # the server that runs the web app
-sqlmodel>=0.0.22     # database tables as Python classes, stored in SQLite (app/models.py)
-python-multipart>=0.0.9  # lets FastAPI read uploaded photos and form fields
 httpx2>=2.0          # used by FastAPI's TestClient in tests/test_api.py
-jinja2>=3.1          # fills in the inspector's HTML pages (app/templates/)

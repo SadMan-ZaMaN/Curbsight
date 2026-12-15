@@ -55,6 +55,11 @@ CONF = 0.25             # Ultralytics' default confidence threshold for predict(
 IOU = 0.7               # Ultralytics' default overlap above which a weaker same-class box is a duplicate
 MAX_DET = 300           # at most this many boxes per photo
 
+# ONNX Runtime's memory arena keeps working memory for reuse. Measured in Docker with both models:
+# 483 MB at peak with it, 271 MB without, about 20% slower. The Docker image turns it off (0), so the
+# app fits a 512 MB server.
+MEMORY_ARENA = os.environ.get("CURBSIGHT_MEMORY_ARENA", "1") != "0"
+
 
 # ---------------------------------------------------------------- results (sent to the app as JSON)
 
@@ -238,15 +243,18 @@ def check_class_names(names: dict[int, str]) -> None:
 class Detector:
     """A YOLO model exported to ONNX. Loading takes a moment, so make one and reuse it."""
 
-    def __init__(self, model_path: str | Path = DEFAULT_MODEL, threads: int | None = None):
+    def __init__(self, model_path: str | Path = DEFAULT_MODEL, threads: int | None = None,
+                 arena: bool = MEMORY_ARENA):
         import onnxruntime as ort   # imported here so the rest of the app works without it
 
         model_path = Path(model_path)
         if not model_path.exists():
-            raise FileNotFoundError(f"{model_path} not found: export it with `python -m ml.export_onnx <model.pt>`")
+            raise FileNotFoundError(f"{model_path} not found: export it with `python -m ml.export_onnx <model.pt>`"
+                                    " or download it with `python -m ml.get_models`")
         options = ort.SessionOptions()
         if threads:                 # None = ONNX Runtime's default: one thread per CPU core
             options.intra_op_num_threads = threads
+        options.enable_cpu_mem_arena = arena
         self.session = ort.InferenceSession(str(model_path), options, providers=["CPUExecutionProvider"])
         model_input = self.session.get_inputs()[0]
         self.input_name = model_input.name
@@ -284,19 +292,53 @@ class TwoDetectors:
         return sorted(found, key=lambda d: -d.confidence)   # most confident first, like one model
 
 
+CPU_MAX = Path("/sys/fs/cgroup/cpu.max")   # where Linux (cgroup v2) states a container's CPU limit
+
+
+def cpu_quota(cpu_max: Path = CPU_MAX) -> float | None:
+    """How many CPUs a container may use (0.1 = a tenth of one), or None when nothing limits it.
+
+    os.cpu_count() counts the machine's cores, not the container's share: under a 0.1-CPU limit on a
+    16-core server it still says 16. The limit is in cpu.max as "<quota> <period>" in microseconds
+    ("10000 100000" = 10 ms of CPU time every 100 ms), or "max <period>" when there is none.
+    """
+    try:
+        quota, period = cpu_max.read_text().split()
+    except (OSError, ValueError):     # not Linux, or no such file: no limit we can see
+        return None
+    if quota == "max":
+        return None
+    return int(quota) / int(period)
+
+
+def threads_per_model(models: int, quota: float | None, cores: int | None) -> int | None:
+    """Threads for each model: the CPUs we may use, shared between the models, at least 1 each.
+
+    None means ONNX Runtime's own default (one thread per core), kept for a single model on a machine
+    with no limit. Two models always get a share: with a full set each, one model's idle threads keep
+    spinning while the other runs, and both together took 0.68 s instead of 0.29 s (problem M23).
+    """
+    if quota is None and models == 1:
+        return None
+    cpus = quota if quota is not None else (cores or 2)
+    return max(1, int(cpus) // models)
+
+
 @lru_cache(maxsize=None)
 def get_detector(model_path: str | Path = DEFAULT_MODEL,
                  second_path: str | Path = SECOND_MODEL) -> Detector | TwoDetectors:
     """Load the models once per process and reuse them for every photo.
 
     Uses both models when the second one's file exists, and YOLO11s alone when it doesn't.
-    Two models get half the CPU cores each. With a full set each, one model's idle threads keep
-    spinning while the other runs, and both together took 0.68 s instead of 0.29 s (problem M23).
     """
-    if Path(second_path).exists():
-        half = max(1, (os.cpu_count() or 2) // 2)
-        return TwoDetectors(Detector(model_path, threads=half), Detector(second_path, threads=half))
-    return Detector(model_path)
+    models = 2 if Path(second_path).exists() else 1
+    quota = cpu_quota()
+    threads = threads_per_model(models, quota, os.cpu_count())
+    print(f"CurbSight: {models} model(s), {threads or 'default'} thread(s) each "
+          f"(CPU limit: {quota if quota is not None else 'none'}, cores seen: {os.cpu_count()})", flush=True)
+    if models == 2:
+        return TwoDetectors(Detector(model_path, threads=threads), Detector(second_path, threads=threads))
+    return Detector(model_path, threads=threads)
 
 
 @lru_cache(maxsize=None)

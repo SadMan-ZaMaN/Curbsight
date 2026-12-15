@@ -1,0 +1,15 @@
+# What the web app needs to run, pinned to the versions its tests passed with. The Docker image
+# installs exactly these. requirements.txt adds the tools for tests and data preparation.
+#   pip install -r requirements-app.txt
+
+pydantic==2.14.4          # validates the city rules files
+PyYAML==6.0.4             # reads the city rules files (.yaml)
+pillow==13.0.0            # opens, rotates and saves photos
+pillow-heif==1.9.0        # lets Pillow open iPhone .HEIC photos
+numpy==2.5.5              # the detector's input and output arrays (app/pipeline.py)
+onnxruntime==1.32.0       # runs the exported detectors on a plain CPU (app/pipeline.py); no PyTorch needed
+fastapi==0.168.0          # the web app's HTTP endpoints (app/main.py)
+uvicorn==0.56.0           # the server that runs the web app
+sqlmodel==0.0.50          # database tables as Python classes, stored in SQLite (app/models.py)
+python-multipart==0.0.34  # lets FastAPI read uploaded photos and form fields
+jinja2==3.1.6             # fills in the inspector's HTML pages (app/templates/)

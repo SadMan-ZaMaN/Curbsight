@@ -10,8 +10,8 @@ from PIL import Image
 
 from app.classes import CLASSES
 from app.pipeline import (DEFAULT_MODEL, PAD_GREY, SECOND_MODEL, Detector, RawDetection, TwoDetectors, analyze,
-                          check_class_names, decode, get_detector, letterbox, open_image, resize_bilinear,
-                          scale_boxes)
+                          check_class_names, cpu_quota, decode, get_detector, letterbox, open_image,
+                          resize_bilinear, scale_boxes, threads_per_model)
 from app.rules import load_all_rules
 
 RULES_DIR = Path(__file__).resolve().parent.parent / "rules"
@@ -198,6 +198,41 @@ def test_without_the_second_model_file_only_yolo11s_runs(tmp_path):
     assert isinstance(detector, Detector)
 
 
+# ---------------------------------------------------------------- CPU and memory in a container
+
+@pytest.mark.parametrize("text, expected", [
+    ("10000 100000\n", 0.1),       # Render's free server: a tenth of one CPU
+    ("200000 100000\n", 2.0),      # two CPUs
+    ("max 100000\n", None),        # no limit
+])
+def test_cpu_quota_reads_the_containers_limit(tmp_path, text, expected):
+    cpu_max = tmp_path / "cpu.max"
+    cpu_max.write_text(text)
+    assert cpu_quota(cpu_max) == expected
+
+
+def test_no_cgroup_file_means_no_limit(tmp_path):
+    assert cpu_quota(tmp_path / "missing") is None       # Windows, macOS, or a machine with no limit
+
+
+@pytest.mark.parametrize("models, quota, cores, expected", [
+    (2, 0.1, 16, 1),        # a tenth of a CPU on a 16-core server: never 8 threads each (87 s a photo, not 6)
+    (2, 2.0, 64, 1),        # 2 CPUs: one each, whatever the server's core count
+    (2, None, 16, 8),       # my laptop: half the cores each (M23)
+    (1, None, 16, None),    # one model, no limit: ONNX Runtime's own default
+    (1, 0.1, 16, 1),
+    (1, 4.0, 16, 4),
+])
+def test_threads_follow_the_cpu_limit_not_the_core_count(models, quota, cores, expected):
+    assert threads_per_model(models, quota, cores) == expected
+
+
+@pytest.mark.skipif(not DEFAULT_MODEL.exists(), reason="no exported model; run `python -m ml.export_onnx`")
+def test_the_memory_arena_can_be_switched_off():
+    assert Detector(DEFAULT_MODEL, arena=False).session.get_session_options().enable_cpu_mem_arena is False
+    assert Detector(DEFAULT_MODEL, arena=True).session.get_session_options().enable_cpu_mem_arena is True
+
+
 # ---------------------------------------------------------------- the real model (if exported)
 
 @pytest.mark.skipif(not DEFAULT_MODEL.exists(), reason="no exported model; run `python -m ml.export_onnx`")
@@ -215,9 +250,9 @@ def test_real_model_runs_on_a_photo():
 def test_both_real_models_run_on_a_photo():
     detector = get_detector.__wrapped__()
     assert isinstance(detector, TwoDetectors)
-    half = max(1, (os.cpu_count() or 2) // 2)   # M23: with a full set each, their threads fight
+    share = threads_per_model(2, cpu_quota(), os.cpu_count())   # M23: with a full set each, their threads fight
     for model in (detector.main, detector.second):
-        assert model.session.get_session_options().intra_op_num_threads == half
+        assert model.session.get_session_options().intra_op_num_threads == share
     result = analyze(photo(800, 600, (90, 90, 90)), "boise", "trash", detector=detector, cities=CITIES)
     assert result.model == f"{DEFAULT_MODEL.stem}+{SECOND_MODEL.stem}"
     for d in result.detections:

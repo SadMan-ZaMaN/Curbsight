@@ -31,7 +31,9 @@
 
   // ---- 2. Location. The two hidden inputs stay disabled (so they are not sent) until a fix arrives.
   var gps = document.getElementById("gps");
-  if (!("geolocation" in navigator) || !window.isSecureContext) {
+  if (gps.dataset.publicDemo !== undefined) {
+    // a public demo keeps no locations (D32), so don't ask the phone for one
+  } else if (!("geolocation" in navigator) || !window.isSecureContext) {
     gps.textContent = "Location off";   // phones only give location to https pages (or localhost)
   } else {
     navigator.geolocation.watchPosition(function (pos) {

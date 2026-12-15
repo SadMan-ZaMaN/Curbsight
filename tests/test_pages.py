@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -49,6 +50,14 @@ def test_screen_offers_the_real_cities_but_not_the_template(tmp_path):
     assert re.search(r'id="bin-recycling"\s+checked', r.text)         # the first cart is chosen
     assert "data-restore" in r.text           # the empty screen restores the last city/route/cart
     assert "Take photo" in r.text
+
+
+@pytest.mark.parametrize("public_demo", [True, False])
+def test_a_public_demo_says_photos_are_public_and_asks_for_no_location(tmp_path, public_demo):
+    page = TestClient(create_app(storage=tmp_path, detector=FakeDetector(), public_demo=public_demo)).get("/").text
+    assert ("Anyone with this link can see the photos" in page) is public_demo
+    assert ("data-public-demo" in page) is public_demo        # inspect.js then never asks for the location
+    assert ("Location not saved" in page) is public_demo
 
 
 def test_every_file_the_page_loads_is_served(tmp_path):

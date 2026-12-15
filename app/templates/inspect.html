@@ -11,7 +11,10 @@
     <div class="mx-auto max-w-xl">
       <div class="flex items-baseline justify-between gap-3">
         <a href="/" class="text-lg font-extrabold tracking-tight">CurbSight</a>
-        <span id="gps" class="text-sm text-white/80">Location: checking…</span>
+        {#- A public demo keeps no locations (D32), so it doesn't ask the phone for one. -#}
+        <span id="gps" class="text-sm text-white/80" {% if public_demo %}data-public-demo{% endif %}>
+          {%- if public_demo %}Location not saved{% else %}Location: checking…{% endif -%}
+        </span>
       </div>
       <fieldset class="seg mt-4 grid grid-cols-3 gap-2">
         <legend class="sr-only">Which cart are you inspecting?</legend>
@@ -42,6 +45,13 @@
       </label>
     </div>
   </div>
+
+  {% if public_demo %}
+  <p id="demo-note" class="mx-auto max-w-xl border-l-4 px-4 py-2 text-sm text-muted" style="border-color: #ffd400">
+    <strong class="text-ink">Public demo.</strong> Anyone with this link can see the photos taken here, and they're
+    deleted when the server restarts. Photograph only the inside of a bin.
+  </p>
+  {% endif %}
 
   <input type="hidden" id="latitude" name="latitude" disabled>
   <input type="hidden" id="longitude" name="longitude" disabled>
