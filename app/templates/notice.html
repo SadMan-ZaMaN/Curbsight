@@ -2,7 +2,7 @@
 {#- The resident's notice for one confirmed inspection: the photo with the wrong items numbered, and what
     to do about each. Read on a phone, or printed (Print button). Its texts are the verdicts frozen at
     confirmation (D30), so it says the same thing every time it's opened. -#}
-{% block title %}Notice {{ out.id }}{% endblock %}
+{% block title %}{{ t.notice_no.format(n=out.id) }}{% endblock %}
 
 {% block head %}
 <style>
@@ -12,6 +12,7 @@
      (yellow = wrong cart, red = hazard, the band = which cart), so ask for them. */
   .band, .box, .box b, .chip { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .photo { width: min(100%, 36rem); }
+  .qr svg { display: block; width: 100%; height: auto; }
   @media print {
     /* As wide as on a phone (390 px = 103 mm): the box numbers were placed for that width (D27). */
     .photo { width: 390px; }
@@ -28,23 +29,33 @@
   <header class="band px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-5 text-white sm:rounded-t-md">
     <div class="flex items-baseline justify-between gap-3">
       <span class="text-lg font-extrabold tracking-tight">CurbSight</span>
-      <span class="text-sm text-white/80">Notice No. {{ out.id }}</span>
+      <span class="text-sm text-white/80">{{ t.notice_no.format(n=out.id) }}</span>
     </div>
     <p class="mt-3 text-lg font-semibold">{{ bin_name }} · {{ city_name }}</p>
   </header>
 
+  {%- if languages | length > 1 %}
+  <nav class="flex flex-wrap gap-2 border-b border-rule px-5 py-3 print:hidden" aria-label="Language">
+    {%- for code, name in languages %}
+    <a href="{{ here }}{% if not loop.first %}?lang={{ code }}{% endif %}" lang="{{ code }}"
+       class="rounded-md border-2 px-3 py-1.5 font-semibold {{ 'border-ink bg-ink text-paper' if code == lang else 'border-rule' }}"
+       {%- if code == lang %} aria-current="page"{% endif %}>{{ name }}</a>
+    {%- endfor %}
+  </nav>
+  {%- endif %}
+
   <div class="px-5 pt-5 pb-6">
     <h1 class="text-[32px] font-bold leading-[1.05]">
-      {%- if wrong == 1 %}Please take this out of the cart
-      {%- elif wrong %}Please take these out of the cart
-      {%- else %}Thank you: everything in this cart belongs here{% endif -%}
+      {%- if wrong == 1 %}{{ t.take_one }}
+      {%- elif wrong %}{{ t.take_many }}
+      {%- else %}{{ t.thanks }}{% endif -%}
     </h1>
-    <p class="mt-2 text-muted">An inspector checked this cart on
-      <time datetime="{{ out.confirmed_at.isoformat() }}" data-local-date>{{ out.confirmed_at.strftime("%b") }} {{ out.confirmed_at.day }}, {{ out.confirmed_at.year }}</time>.</p>
+    {%- set before, after = t.checked.split("{date}") %}
+    <p class="mt-2 text-muted">{{ before }}<time datetime="{{ out.confirmed_at.isoformat() }}" data-local-date="{{ t.locale }}">{{ checked_on }}</time>{{ after }}</p>
 
     <div class="mt-5 grid gap-6 print:grid-cols-[390px_1fr] print:items-start">
       <figure class="photo relative mx-auto overflow-x-clip print:mx-0">
-        <img src="{{ out.photo_url }}" width="{{ w }}" height="{{ h }}" alt="Photo of the cart's contents" class="block h-auto w-full">
+        <img src="{{ photo_url }}" width="{{ w }}" height="{{ h }}" alt="{{ t.photo_alt }}" class="block h-auto w-full">
         {#- Kept boxes of wrong items only, each with its item's row number in the list (app/pages.py, notice). -#}
         {% set spots = tag_spots(marked, w, h) %}
         {% for d in marked %}
@@ -63,7 +74,7 @@
           <span class="chip {{ 'hazard' if p.hazard else 'wrong' }} grid size-8 shrink-0 place-items-center rounded text-lg font-bold">{{ loop.index }}</span>
           <div class="min-w-0">
             <p class="text-lg font-bold leading-snug">{{ p.item_name }}{% if p.count > 1 %} <span class="font-normal">× {{ p.count }}</span>{% endif %}
-              {%- if p.hazard %} <span class="font-semibold text-hazard">· hazard</span>{% endif %}</p>
+              {%- if p.hazard %} <span class="font-semibold text-hazard">· {{ t.hazard }}</span>{% endif %}</p>
             <p class="mt-1">{{ p.message }}</p>
           </div>
         </li>
@@ -72,15 +83,25 @@
       {% endif %}
     </div>
 
+    {%- if qr %}
+    {#- The resident's own page (D33): the same notice, in their language, on their phone. -#}
+    <div class="mt-8 flex items-center gap-4">
+      <div class="qr w-28 shrink-0 print:w-[25mm]" role="img" aria-label="{{ t.scan }}">{{ qr | safe }}</div>
+      <p class="font-semibold">{{ t.scan }}{% if languages | length > 1 %}<br><span class="font-normal text-muted">{{ languages | map(attribute=1) | join(" · ") }}</span>{% endif %}</p>
+    </div>
+    {%- endif %}
+
     <p class="mt-8 border-t border-rule pt-3 text-sm text-muted">
-      No. {{ out.id }}{% if out.route %} · Route {{ out.route }}{% endif %} · Checked by a person, with a camera's help.
-      Rules: {{ city_name }}, from {{ source }}, as of {{ retrieved.strftime("%b") }} {{ retrieved.day }}, {{ retrieved.year }}.
+      {{ t.notice_no.format(n=out.id) }}{% if out.route %} · {{ t.route }} {{ out.route }}{% endif %} · {{ t.by_person }}
+      {{ t.rules.format(city=city_name, source=source, date=rules_date) }}
     </p>
   </div>
 
   <div class="flex gap-3 border-t border-rule px-5 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] print:hidden">
-    <a href="/inspections/{{ out.id }}" class="flex min-h-12 flex-1 items-center justify-center rounded-md border-2 border-ink font-semibold">Back</a>
-    <button type="button" onclick="window.print()" class="min-h-12 flex-[2] rounded-md bg-ink font-semibold text-paper">Print notice</button>
+    {%- if not resident %}
+    <a href="/inspections/{{ out.id }}" class="flex min-h-12 flex-1 items-center justify-center rounded-md border-2 border-ink font-semibold">{{ t.back }}</a>
+    {%- endif %}
+    <button type="button" onclick="window.print()" class="min-h-12 flex-[2] rounded-md bg-ink font-semibold text-paper">{{ t.print }}</button>
   </div>
 </article>
 </div>
@@ -89,10 +110,10 @@
 {% block scripts %}
 <script>
   // The server writes UTC; show the date where the reader is (a check just after midnight UTC is still "today" in Boise),
-  // in the same US style as the rest of the notice: the cities are American and the notice is in English.
+  // in the notice's language (data-local-date holds its locale: en-US, es-US, zh-TW).
   document.querySelectorAll("time[data-local-date]").forEach(function (el) {
     var when = new Date(el.getAttribute("datetime"));
-    if (!isNaN(when)) el.textContent = when.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+    if (!isNaN(when)) el.textContent = when.toLocaleDateString(el.getAttribute("data-local-date"), { day: "numeric", month: "short", year: "numeric" });
   });
 </script>
 {% endblock %}

@@ -6,6 +6,7 @@ app/api.py (JSON for programs) and app/pages.py (HTML for people) are thin layer
 functions, so a verdict can never differ between the two. A refused request raises
 InspectionError with the HTTP status to answer with; app/main.py turns it into JSON or HTML.
 """
+import secrets
 import threading
 from collections.abc import Iterator
 from typing import BinaryIO
@@ -16,10 +17,10 @@ from pathlib import Path
 from PIL import Image
 from pydantic import BaseModel
 from sqlalchemy import Engine
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.classes import BIN_TYPES, CLASSES
-from app.models import Detection, FrozenVerdict, Inspection, utc_now
+from app.models import Detection, FrozenVerdict, Inspection, ResidentLink, utc_now
 from app.pipeline import Detector, Problem, analyze, get_detector, open_image, summarize
 from app.rules import CityRules, Verdict, judge
 
@@ -186,6 +187,26 @@ def get_inspection(session: Session, inspection_id: int) -> Inspection:
     return insp
 
 
+def resident_token(session: Session, insp: Inspection) -> str:
+    """The token of a confirmed inspection's resident link. Confirming makes it; an inspection confirmed
+    before links existed (step 3.4's database) gets one the first time its notice is opened."""
+    link = session.exec(select(ResidentLink).where(ResidentLink.inspection_id == insp.id)).first()
+    if link is None:
+        link = ResidentLink(token=secrets.token_urlsafe(32), inspection_id=insp.id)
+        session.add(link)
+        session.commit()
+    return link.token
+
+
+def inspection_by_token(session: Session, token: str) -> Inspection:
+    """The inspection a resident link points to. An unknown token is a plain 404, which says nothing
+    about whether that token, or any other, exists."""
+    link = session.get(ResidentLink, token)
+    if link is None:
+        raise InspectionError(404, "this notice link isn't valid")
+    return get_inspection(session, link.inspection_id)
+
+
 # ---------------------------------------------------------------- the inspector's review
 
 def _editable(insp: Inspection) -> None:
@@ -230,6 +251,8 @@ def confirm(ctx: Context, session: Session, insp: Inspection) -> None:
         for lang in rules.languages:
             verdict = judge(rules, row.item, insp.bin_type, lang)
             session.add(FrozenVerdict(detection_id=row.id, lang=lang, verdict=verdict.model_dump_json()))
+    # The resident's link (D33): 32 random bytes, so it can't be guessed from the inspection's number.
+    session.add(ResidentLink(token=secrets.token_urlsafe(32), inspection_id=insp.id))
     insp.status = "confirmed"
     insp.confirmed_at = utc_now()
     session.add(insp)

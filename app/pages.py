@@ -6,7 +6,9 @@
     POST /inspections/{id}/detections/{d}/toggle    remove a wrong box, or put it back
     POST /inspections/{id}/items                    add an item the model missed
     POST /inspections/{id}/confirm                  the inspector has checked everything: lock it
-    GET  /inspections/{id}/notice                   the resident's notice, to print (confirmed inspections only)
+    GET  /inspections/{id}/notice?lang=es           the resident's notice, to print (confirmed inspections only)
+    GET  /r/{token}?lang=es                         the same notice for the resident, from the QR code (D33)
+    GET  /r/{token}/photo                           its photo, reached through the token, not the inspection's number
 
 Every POST answers with the fragment _work.html, which HTMX swaps into <main id="work">.
 The logic lives in app/store.py, shared with the JSON API.
@@ -16,8 +18,9 @@ from typing import Annotated
 from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.templating import Jinja2Templates
+import segno
 from sqlmodel import Session
 
 from app import store
@@ -26,7 +29,62 @@ from app.models import Inspection
 from app.store import Context, InspectionError
 
 BIN_LABELS = {"recycling": "Recycling", "organics": "Compost", "trash": "Trash"}   # short labels for the switch
-LANG = "en"     # the inspector's screen is in English; residents' notices get their own language (step 3.5)
+LANG = "en"     # the inspector's screen is in English; residents' notices come in their own language (step 3.5)
+
+# The notice's own sentences, in every language a city's rules file may use. Item names and fixes come
+# from the frozen verdicts (D30). A test fails if a city has a language that isn't here.
+# The Spanish and Chinese were written by Claude, not checked by a native speaker (see the rules files).
+NOTICE_TEXT = {
+    "en": {
+        "language": "English", "html_lang": "en", "locale": "en-US",
+        "take_one": "Please take this out of the cart", "take_many": "Please take these out of the cart",
+        "thanks": "Thank you: everything in this cart belongs here",
+        "checked": "An inspector checked this cart on {date}.", "notice_no": "Notice No. {n}",
+        "hazard": "hazard", "photo_alt": "Photo of the cart's contents", "route": "Route",
+        "by_person": "Checked by a person, with a camera's help.",
+        "rules": "Rules: {city}, from {source}, as of {date}.",
+        "back": "Back", "print": "Print notice", "scan": "Scan to see this notice on your phone",
+        "months": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        "date": "{month} {day}, {year}",
+    },
+    "es": {
+        "language": "Español", "html_lang": "es", "locale": "es-US",
+        "take_one": "Por favor, saque este artículo del contenedor",
+        "take_many": "Por favor, saque estos artículos del contenedor",
+        "thanks": "Gracias: todo lo que hay en este contenedor va aquí",
+        "checked": "Un inspector revisó este contenedor el {date}.", "notice_no": "Aviso n.º {n}",
+        "hazard": "peligro", "photo_alt": "Foto del contenido del contenedor", "route": "Ruta",
+        "by_person": "Revisado por una persona, con ayuda de una cámara.",
+        "rules": "Reglas: {city}, de {source}, vigentes al {date}.",
+        "back": "Volver", "print": "Imprimir aviso", "scan": "Escanee para ver este aviso en su teléfono",
+        "months": ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
+        "date": "{day} {month} {year}",
+    },
+    "zh": {
+        "language": "中文", "html_lang": "zh-Hant", "locale": "zh-TW",
+        "take_one": "請將此物品從收集桶中取出", "take_many": "請將這些物品從收集桶中取出",
+        "thanks": "謝謝：此收集桶內的物品全部分類正確",
+        "checked": "檢查員於 {date} 檢查了此收集桶。", "notice_no": "通知編號 {n}",
+        "hazard": "危險", "photo_alt": "收集桶內物品的照片", "route": "路線",
+        "by_person": "由人工檢查，並以相機輔助。",
+        "rules": "規則：{city}，來源 {source}，截至 {date}。",
+        "back": "返回", "print": "列印通知", "scan": "掃描即可在手機上查看此通知",
+        "months": [f"{m}月" for m in range(1, 13)],
+        "date": "{year}年{month}{day}日",
+    },
+}
+
+
+def notice_date(when, lang: str) -> str:
+    """A date as the notice's language writes it: 'Dec 15, 2026', '15 dic 2026', '2026年12月15日'."""
+    text = NOTICE_TEXT[lang]
+    return text["date"].format(month=text["months"][when.month - 1], day=when.day, year=when.year)
+
+
+def qr_svg(link: str) -> str:
+    """The link as a QR code, inline SVG: error correction M (the usual level) and the 4-module white
+    margin readers need (Denso Wave's printing guide). Sized by CSS, so it prints sharp at any size."""
+    return segno.make(link, error="m").svg_inline(scale=4, border=4, omitsize=True, light="white")
 
 
 CROP_MARGIN = 1.4      # a thumbnail shows the box plus 20 % on each side, so the item has some context
@@ -186,16 +244,56 @@ def register_pages(app: FastAPI, ctx: Context,
         insp = store.get_inspection(session, inspection_id)
         if insp.status != "confirmed":
             raise InspectionError(409, f"inspection {insp.id} isn't confirmed yet: check its items and confirm it first")
+        return notice_page(request, session, insp, request.query_params.get("lang"), resident=False)
+
+    @app.get("/r/{token}", response_class=HTMLResponse, name="resident_notice")
+    def resident_notice(request: Request, token: str, session: Session = Depends(ctx.session)) -> HTMLResponse:
+        """The resident's page, opened from the notice's QR code: the same notice, without the inspector's
+        buttons, in the language the resident picks."""
+        insp = store.inspection_by_token(session, token)
+        return notice_page(request, session, insp, request.query_params.get("lang"), resident=True)
+
+    @app.get("/r/{token}/photo")
+    def resident_photo(token: str, session: Session = Depends(ctx.session)) -> FileResponse:
+        insp = store.inspection_by_token(session, token)
+        path = ctx.photos / f"{insp.id}.jpg"
+        if not path.exists():
+            raise InspectionError(404, "no photo for this notice")
+        return FileResponse(path, media_type="image/jpeg")
+
+    def notice_page(request: Request, session: Session, insp: Inspection, lang: str | None,
+                    resident: bool) -> HTMLResponse:
+        """The notice in `lang` (one of the city's languages; its first if not). For the inspector, with a
+        QR code to the resident's page; for the resident (opened from that code), without inspector links."""
+        rules = ctx.rules_for(insp.city)
+        if lang not in rules.languages:
+            lang = rules.languages[0]
+        token = store.resident_token(session, insp)
         data = screen(insp)
-        out, rules = data["out"], ctx.rules_for(insp.city)
+        out = store.to_out(insp, rules, lang)
+        data["out"], data["lang"], data["t"] = out, lang, NOTICE_TEXT[lang]
+        data["bin_name"] = rules.bins[insp.bin_type][lang]
+        data["languages"] = [(code, NOTICE_TEXT[code]["language"]) for code in rules.languages]
+        data["resident"] = resident
+        data["photo_url"] = f"/r/{token}/photo" if resident else out.photo_url
+        data["here"] = f"/r/{token}" if resident else f"/inspections/{insp.id}/notice"
+        link = str(request.url_for("resident_notice", token=token))
+        if lang != rules.languages[0]:
+            link += f"?lang={lang}"
+        data["qr"] = None if resident else qr_svg(link)
         number = {p.item: n for n, p in enumerate(out.problems, start=1)}   # list row of each wrong item
         # On the photo: kept boxes of wrong items only. Removed boxes and items fine in this cart aren't
         # the resident's concern; each box carries its item's row number, so two jars are both "1".
         data["marked"] = [d for d in out.detections if d.kept and d.box and d.item in number]
         data["number"] = number
         data["source"] = urlparse(rules.jurisdiction.source_url).hostname
-        data["retrieved"] = rules.jurisdiction.retrieved
-        return templates.TemplateResponse(request, "notice.html", data)
+        data["checked_on"] = notice_date(out.confirmed_at, lang)
+        data["rules_date"] = notice_date(rules.jurisdiction.retrieved, lang)
+        response = templates.TemplateResponse(request, "notice.html", data)
+        if resident:
+            response.headers["Referrer-Policy"] = "no-referrer"     # the token never leaves in a Referer header
+            response.headers["X-Robots-Tag"] = "noindex"            # and search engines don't list the page
+        return response
 
     def refused(request: Request, exc: InspectionError) -> HTMLResponse:
         """Show the message where the result would have been (a fragment for HTMX, the whole screen otherwise)."""

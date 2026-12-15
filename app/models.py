@@ -74,6 +74,17 @@ class FrozenVerdict(SQLModel, table=True):
     verdict: str                           # app.rules.Verdict as JSON, exactly as judged at confirmation
 
 
+class ResidentLink(SQLModel, table=True):
+    """The resident's own link to a confirmed notice: /r/<token> (step 3.5, decision D33).
+
+    The token is 32 random bytes (secrets.token_urlsafe), so nobody can reach a neighbour's notice by
+    changing a number in the link. Made at confirmation, when the notice stops changing. Its own table,
+    like FrozenVerdict, because create_all() never adds a column to an existing table.
+    """
+    token: str = Field(primary_key=True)
+    inspection_id: int = Field(foreign_key="inspection.id", unique=True)
+
+
 def make_engine(db_path: Path) -> Engine:
     """Open (or create) the SQLite file and make sure the tables exist."""
     db_path.parent.mkdir(parents=True, exist_ok=True)

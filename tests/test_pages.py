@@ -5,6 +5,7 @@ ends up in the database, with the same fake detector and temporary storage as te
 """
 import html
 import re
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -13,8 +14,8 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.main import create_app
-from app.models import Detection, FrozenVerdict, Inspection, make_engine
-from app.pages import crop, tag_spots
+from app.models import Detection, FrozenVerdict, Inspection, ResidentLink, make_engine
+from app.pages import NOTICE_TEXT, crop, notice_date, qr_svg, tag_spots
 from app.pipeline import RawDetection
 from app.rules import Verdict
 from tests.test_api import CITIES, FILM, GLASS, FakeDetector, jpeg, make_client
@@ -348,3 +349,96 @@ def test_a_rules_change_after_confirmation_does_not_change_the_notice(tmp_path):
     assert not confirmed["ok"] and confirmed["message"] == message   # what the resident was told
     assert client.get("/api/inspections/2").json()["detections"][0]["verdict"]["ok"]   # open ones follow the rules
     assert heading(client.get("/inspections/1/notice").text) == "Please take this out of the cart"
+
+
+# ---------------------------------------------------------------- the resident's language and link (step 3.5)
+
+def confirmed_notice(tmp_path, city="san_francisco", *found):
+    client = make_client(tmp_path, *(found or (FILM,)))
+    take_photo(client, city=city)
+    client.post("/inspections/1/confirm", headers=HTMX)
+    return client
+
+
+def tokens(tmp_path):
+    with Session(make_engine(tmp_path / "curbsight.db")) as s:
+        return {link.inspection_id: link.token for link in s.exec(select(ResidentLink)).all()}
+
+
+def test_the_notice_comes_in_the_residents_language(tmp_path):
+    client = confirmed_notice(tmp_path)                         # plastic film in San Francisco's blue cart
+    film = CITIES["san_francisco"].items["plastic_film"].name
+    for lang, html_lang in [("es", "es"), ("zh", "zh-Hant")]:
+        page = client.get(f"/inspections/1/notice?lang={lang}").text
+        assert f'<html lang="{html_lang}">' in page
+        assert heading(page) == NOTICE_TEXT[lang]["take_one"]
+        assert html.escape(film[lang]) in page                  # the item's name from the frozen verdicts
+        assert html.escape(film["en"]) not in page and "Print notice" not in page   # nothing left in English
+    english = client.get("/inspections/1/notice?lang=fr").text  # a language the city doesn't have: its first
+    assert '<html lang="en">' in english and heading(english) == "Please take this out of the cart"
+
+
+def test_every_city_language_has_the_notices_sentences():
+    for city in CITIES.values():
+        for lang in city.languages:
+            assert lang in NOTICE_TEXT, f"{city.jurisdiction.id} uses {lang}: add it to NOTICE_TEXT in app/pages.py"
+            assert NOTICE_TEXT[lang].keys() == NOTICE_TEXT["en"].keys(), lang
+
+
+def test_dates_are_written_the_languages_way():
+    day = date(2026, 12, 15)
+    assert [notice_date(day, lang) for lang in ("en", "es", "zh")] == ["Dec 15, 2026", "15 dic 2026", "2026年12月15日"]
+
+
+def test_confirming_makes_one_unguessable_link_per_inspection(tmp_path):
+    client = make_client(tmp_path, FILM)
+    take_photo(client, city="san_francisco")
+    take_photo(client, city="san_francisco")
+    assert tokens(tmp_path) == {}                               # nothing to link to while it can still change
+    client.post("/inspections/1/confirm", headers=HTMX)
+    client.post("/inspections/1/confirm", headers=HTMX)         # a double tap makes no second link
+    client.post("/inspections/2/confirm", headers=HTMX)
+    links = tokens(tmp_path)
+    assert sorted(links) == [1, 2] and links[1] != links[2]
+    assert all(len(t) == 43 for t in links.values())            # 32 random bytes (Python's secrets docs)
+
+
+def test_the_qr_code_holds_the_residents_link_in_the_chosen_language(tmp_path):
+    client = confirmed_notice(tmp_path)
+    token = tokens(tmp_path)[1]
+    english = client.get("/inspections/1/notice").text
+    assert qr_svg(f"http://testserver/r/{token}") in english    # the first language needs no ?lang=
+    spanish = client.get("/inspections/1/notice?lang=es").text
+    assert qr_svg(f"http://testserver/r/{token}?lang=es") in spanish
+    assert "English · Español · 中文" in english                  # the languages the page offers
+
+
+def test_the_residents_page_is_the_notice_without_the_inspectors_links(tmp_path):
+    client = confirmed_notice(tmp_path)
+    token = tokens(tmp_path)[1]
+    r = client.get(f"/r/{token}?lang=zh")
+    assert r.status_code == 200 and heading(r.text) == NOTICE_TEXT["zh"]["take_one"]
+    assert 'href="/inspections/1"' not in r.text and "/api/inspections" not in r.text
+    assert "<svg" not in r.text                                 # no QR code pointing at itself
+    assert r.headers["Referrer-Policy"] == "no-referrer"
+    assert f'src="/r/{token}/photo"' in r.text
+    photo = client.get(f"/r/{token}/photo")
+    assert photo.status_code == 200 and photo.headers["content-type"] == "image/jpeg"
+
+
+def test_a_wrong_link_finds_nothing(tmp_path):
+    client = confirmed_notice(tmp_path)
+    token = tokens(tmp_path)[1]
+    for path in ["/r/1", f"/r/{token[:-1]}x", f"/r/{token[:-1]}x/photo"]:
+        assert client.get(path).status_code == 404, path
+
+
+def test_a_notice_confirmed_before_links_existed_gets_one(tmp_path):
+    client = confirmed_notice(tmp_path)
+    with Session(make_engine(tmp_path / "curbsight.db")) as s:   # as in a step 3.4 database
+        for link in s.exec(select(ResidentLink)).all():
+            s.delete(link)
+        s.commit()
+    assert client.get("/inspections/1/notice").status_code == 200
+    token = tokens(tmp_path)[1]
+    assert client.get(f"/r/{token}").status_code == 200

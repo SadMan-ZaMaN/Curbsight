@@ -13,3 +13,4 @@ uvicorn==0.56.0           # the server that runs the web app
 sqlmodel==0.0.50          # database tables as Python classes, stored in SQLite (app/models.py)
 python-multipart==0.0.34  # lets FastAPI read uploaded photos and form fields
 jinja2==3.1.6             # fills in the inspector's HTML pages (app/templates/)
+segno==1.6.6              # QR codes on the printed notice, as SVG (BSD licence, no dependencies)
