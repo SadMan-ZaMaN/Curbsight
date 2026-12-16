@@ -168,3 +168,36 @@ def test_an_inspection_from_before_the_photo_check_has_no_warning(tmp_path):
         s.commit()
     body = client.get(f"/api/inspections/{insp_id}").json()
     assert body["photo_warnings"] == [] and body["sharpness"] is None
+
+
+# ---------------------------------------------------------------- "Location off" (M21)
+
+def location_help(public_demo=False, tmp_path=None):
+    app = create_app(storage=tmp_path, detector=FakeDetector(), cities=CITIES, public_demo=public_demo)
+    page = TestClient(app).get("/").text
+    match = re.search(r'<div id="gps-help" hidden[^>]*>(.*?)</div>', page, re.S)
+    return match.group(1) if match else None
+
+
+def test_location_off_has_a_sentence_for_every_reason_the_script_can_give(tmp_path):
+    help_html = location_help(tmp_path=tmp_path)
+    in_page = set(re.findall(r'data-reason="(\w+)"', help_html))
+    script = (APP / "static" / "inspect.js").read_text(encoding="utf-8")
+    codes = dict(re.findall(r'(\d): "(\w+)"', re.search(r"var REASONS = \{(.*?)\}", script).group(1)))
+    from_checks = set(re.findall(r'locationOff\("(\w+)"\)', script))
+    assert codes == {"1": "denied", "2": "unavailable", "3": "timeout"}  # GeolocationPositionError.code (MDN)
+    assert from_checks == {"insecure", "unsupported"}
+    assert in_page == set(codes.values()) | from_checks                  # no reason shown as a blank hint
+    assert 'id="gps-retry"' in help_html and "Try again" in help_html
+    assert "Photos are still checked and saved, without a location." in help_html
+
+
+def test_a_blocked_location_says_where_to_change_it_and_mentions_chat_apps(tmp_path):
+    help_html = location_help(tmp_path=tmp_path)
+    denied = re.search(r'data-reason="denied">(.*?)</p>', help_html, re.S).group(1)
+    assert "site settings" in denied                     # asking again won't show the prompt after a Block
+    assert "Open this page in Chrome" in denied          # M20: a chat app's browser never shows the prompt
+
+
+def test_a_public_demo_never_asks_for_location_so_it_has_no_location_help(tmp_path):
+    assert location_help(public_demo=True, tmp_path=tmp_path) is None

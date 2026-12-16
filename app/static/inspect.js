@@ -31,21 +31,58 @@
   form.route.addEventListener("input", saveSetup);
 
   // ---- 2. Location. The two hidden inputs stay disabled (so they are not sent) until a fix arrives.
+  // "Location off" always says why and what to do, with "Try again" where trying again can help (M21).
   var gps = document.getElementById("gps");
+  var help = document.getElementById("gps-help");
+  var retry = document.getElementById("gps-retry");
+  var REASONS = { 1: "denied", 2: "unavailable", 3: "timeout" };   // GeolocationPositionError.code
+  var watchId = null;
+
+  function locationOff(reason) {
+    form.latitude.disabled = form.longitude.disabled = true;
+    gps.textContent = "Location off";
+    help.querySelectorAll("[data-reason]").forEach(function (p) { p.hidden = p.dataset.reason !== reason; });
+    // After a Block the browser won't ask again: site settings must change first (concept 15), then "Try again"
+    // (where the permission's change event doesn't exist, the tap is the only way back). Trying again can't
+    // help a page that isn't https, or a browser without location.
+    retry.hidden = reason === "insecure" || reason === "unsupported";
+    help.hidden = false;
+  }
+  function onPosition(pos) {
+    form.latitude.value = pos.coords.latitude.toFixed(6);    // 6 decimals is about 10 cm: plenty
+    form.longitude.value = pos.coords.longitude.toFixed(6);
+    form.latitude.disabled = form.longitude.disabled = false;
+    gps.textContent = "Location on · ±" + Math.round(pos.coords.accuracy) + " m";
+    help.hidden = true;
+  }
+  function askForLocation() {
+    // A fresh watch each time: the old one may still be waiting after a timeout (only a denial ends a watch).
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    gps.textContent = "Location: checking…";
+    help.hidden = true;
+    watchId = navigator.geolocation.watchPosition(onPosition, function (err) {
+      locationOff(REASONS[err.code] || "unavailable");
+    }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+  }
+
   if (gps.dataset.publicDemo !== undefined) {
     // a public demo keeps no locations (D32), so don't ask the phone for one
-  } else if (!("geolocation" in navigator) || !window.isSecureContext) {
-    gps.textContent = "Location off";   // phones only give location to https pages (or localhost)
+  } else if (!window.isSecureContext) {
+    locationOff("insecure");            // phones only give location to https pages (or localhost)
+  } else if (!("geolocation" in navigator)) {
+    locationOff("unsupported");
   } else {
-    navigator.geolocation.watchPosition(function (pos) {
-      form.latitude.value = pos.coords.latitude.toFixed(6);    // 6 decimals is about 10 cm: plenty
-      form.longitude.value = pos.coords.longitude.toFixed(6);
-      form.latitude.disabled = form.longitude.disabled = false;
-      gps.textContent = "Location on · ±" + Math.round(pos.coords.accuracy) + " m";
-    }, function () {
-      form.latitude.disabled = form.longitude.disabled = true;
-      gps.textContent = "Location off";
-    }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+    retry.addEventListener("click", askForLocation);
+    askForLocation();
+    // When the inspector allows location in site settings and comes back, ask again without a tap. Not every
+    // browser has this event ("limited availability"), so it's a bonus: the hint works without it.
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: "geolocation" }).then(function (status) {
+        status.addEventListener("change", function () {
+          if (status.state === "granted") askForLocation();
+        });
+      }).catch(function () { /* this browser can't report the permission: fine */ });
+    }
   }
 
   // ---- 3. Progress. HTMX passes on the browser's progress events, for the upload and then for the

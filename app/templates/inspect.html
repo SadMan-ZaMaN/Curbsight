@@ -46,6 +46,24 @@
     </div>
   </div>
 
+  {% if not public_demo %}
+  {#- "Location off" says why and what to do (M21). inspect.js shows the one reason that applies; the sentences
+      are here, not in the script, so they're in one place with the rest of the screen's words. -#}
+  <div id="gps-help" hidden role="status" class="mx-auto max-w-xl border-l-4 border-tag px-4 py-3 text-sm">
+    <p data-reason="denied"><strong>Location is blocked for this page.</strong> Allow it in the browser's site settings
+      (tap the icon left of the address), then try again. Opened from a chat app? Open this page in Chrome.</p>
+    <p data-reason="unavailable"><strong>The phone couldn't find its position.</strong> Check that location is on in
+      the phone's settings, then try again.</p>
+    <p data-reason="timeout"><strong>No position yet.</strong> Wait a moment, or step away from tall buildings, then
+      try again.</p>
+    <p data-reason="insecure"><strong>Location needs a secure link.</strong> Open this page's https:// address.</p>
+    <p data-reason="unsupported"><strong>This browser can't share location.</strong> Opened from a chat app? Open
+      this page in Chrome.</p>
+    <p class="mt-1 text-muted">Photos are still checked and saved, without a location.</p>
+    <button type="button" id="gps-retry" class="mt-2 min-h-11 rounded-md border border-ink px-3 font-semibold">Try again</button>
+  </div>
+  {% endif %}
+
   {% if public_demo %}
   <p id="demo-note" class="mx-auto max-w-xl border-l-4 px-4 py-2 text-sm text-muted" style="border-color: #ffd400">
     <strong class="text-ink">Public demo.</strong> Anyone with this link can see the photos taken here, and they're
