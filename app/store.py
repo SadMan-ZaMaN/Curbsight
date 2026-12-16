@@ -6,6 +6,7 @@ app/api.py (JSON for programs) and app/pages.py (HTML for people) are thin layer
 functions, so a verdict can never differ between the two. A refused request raises
 InspectionError with the HTTP status to answer with; app/main.py turns it into JSON or HTML.
 """
+import logging
 import secrets
 import threading
 from collections.abc import Iterator
@@ -20,15 +21,20 @@ from sqlalchemy import Engine
 from sqlmodel import Session, select
 
 from app.classes import BIN_TYPES, CLASSES
-from app.models import Detection, FrozenVerdict, Inspection, ResidentLink, utc_now
+from app.models import Detection, FrozenVerdict, Inspection, PhotoCheck, ResidentLink, utc_now
 from app.pipeline import Detector, Problem, analyze, get_detector, open_image, summarize
+from app.quality import measure, warnings
 from app.rules import CityRules, Verdict, judge
 
 PHOTO_MAX_SIDE = 1600       # the stored copy is at most this big; boxes keep the analysed size
+log = logging.getLogger("curbsight")
+# For the inspector: what happened and what to do. The error itself goes to the server's log (M33).
+CHECK_FAILED = ("the photo couldn't be checked because of a fault on our side, not in your photo. "
+                "Nothing was saved, so send it again")
 
 
 class InspectionError(Exception):
-    """A request we refuse, and the HTTP status to answer with (404, 409, 413, 422)."""
+    """A request we refuse, and the HTTP status to answer with (404, 409, 413, 422, or 503 when the model fails)."""
 
     def __init__(self, status: int, message: str):
         super().__init__(message)
@@ -92,6 +98,9 @@ class InspectionOut(BaseModel):
     photo_url: str
     detections: list[DetectionOut]
     problems: list[Problem]       # wrong items among the kept ones, hazards first
+    sharpness: float | None       # app/quality.py; None for inspections from before step 4.4
+    brightness: float | None
+    photo_warnings: list[str]     # "blurry", "dark": the result may have missed items (or invented some)
 
 
 class CityOut(BaseModel):
@@ -121,12 +130,15 @@ def to_out(insp: Inspection, rules: CityRules, lang: str) -> InspectionOut:
             id=row.id, item=row.item, confidence=row.confidence, box=box, source=row.source,
             kept=row.kept, verdict=verdict_of(row, insp.bin_type, rules, lang)))
     problems = summarize([d.verdict for d in detections if d.kept])
+    check = insp.photo_check
     return InspectionOut(
         id=insp.id, created_at=insp.created_at, city=insp.city, bin_type=insp.bin_type, route=insp.route,
         latitude=insp.latitude, longitude=insp.longitude, image_size=(insp.image_width, insp.image_height),
         model=insp.model, seconds=insp.seconds, status=insp.status, confirmed_at=insp.confirmed_at,
         contaminated=bool(problems), hazard=any(p.hazard for p in problems),
-        photo_url=f"/api/inspections/{insp.id}/photo", detections=detections, problems=problems)
+        photo_url=f"/api/inspections/{insp.id}/photo", detections=detections, problems=problems,
+        sharpness=check.sharpness if check else None, brightness=check.brightness if check else None,
+        photo_warnings=warnings(check.sharpness, check.brightness) if check else [])
 
 
 def save_photo(img: Image.Image, path: Path) -> None:
@@ -163,7 +175,12 @@ def create_inspection(ctx: Context, session: Session, photo: BinaryIO, city: str
             img = open_image(data)
         except (OSError, Image.DecompressionBombError):   # OSError includes "cannot identify image file"
             raise InspectionError(422, "the upload is not a readable image")
-        analysis = analyze(img, city, bin_type, detector=ctx.detector or get_detector(), cities=ctx.cities)
+        try:                                      # the one call we don't control: model files, ONNX Runtime
+            analysis = analyze(img, city, bin_type, detector=ctx.detector or get_detector(), cities=ctx.cities)
+        except Exception:
+            # 503: the photo is fine and nothing was saved, so trying again is the right move (M33).
+            log.exception("analysing an upload failed (city=%s, bin=%s)", city, bin_type)
+            raise InspectionError(503, CHECK_FAILED)
 
         insp = Inspection(city=city, bin_type=bin_type, route=route or None, latitude=latitude, longitude=longitude,
                           image_width=analysis.image_size[0], image_height=analysis.image_size[1],
@@ -174,6 +191,8 @@ def create_inspection(ctx: Context, session: Session, photo: BinaryIO, city: str
             x1, y1, x2, y2 = d.box
             session.add(Detection(inspection=insp, item=d.item, confidence=d.confidence, x1=x1, y1=y1, x2=x2, y2=y2))
         session.flush()                           # the database hands out insp.id (not committed yet)
+        sharpness, brightness = measure(img)      # warn, never refuse: a blurry photo can still show a battery
+        session.add(PhotoCheck(inspection_id=insp.id, sharpness=sharpness, brightness=brightness))
         save_photo(img, ctx.photos / f"{insp.id}.jpg")    # if this fails, the rows are rolled back
     session.commit()
     session.refresh(insp)

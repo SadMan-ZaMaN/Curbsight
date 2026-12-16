@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}Bin inspection{% endblock %} · CurbSight</title>
 <meta name="description" content="Photograph a curbside cart, check what the camera found against the city's rules, and confirm the inspection.">
-{#- HTMX 2 ignores 4xx answers by default. Ours carry a message for the inspector, so swap them in too. -#}
-<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"404|409|413|422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
+{#- HTMX 2 ignores 4xx and 5xx answers by default. Ours carry a message for the inspector, so swap them in too:
+    the refusals, and 503 when the model fails (M33). Any other 5xx is someone else's page (FastAPI's bare 500,
+    the host's proxy): never swapped, inspect.js shows its own message instead. -#}
+<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"404|409|413|422|503","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/static/vendor/public-sans-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/static/vendor/tailwindcss-browser-4.3.5.js"></script>

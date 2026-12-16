@@ -1,0 +1,6 @@
+{#- After a failure that wasn't the photo's fault: send the same photo again, or take a new one.
+    "Send again" stays hidden until inspect.js sees it still holds the photo (after a reload it doesn't). -#}
+<div class="mt-5 flex gap-3">
+  <label for="photo" role="button" tabindex="0" class="flex min-h-14 flex-1 cursor-pointer items-center justify-center rounded-md border-2 border-ink text-lg font-semibold">Take photo</label>
+  <button type="button" data-resend hidden class="min-h-14 flex-[2] rounded-md bg-ink text-lg font-semibold text-paper">Send again</button>
+</div>

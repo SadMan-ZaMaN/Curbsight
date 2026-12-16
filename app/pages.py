@@ -170,12 +170,13 @@ def register_pages(app: FastAPI, ctx: Context,
     templates.env.globals["crop"] = crop
     templates.env.globals["tag_spots"] = tag_spots
 
-    def screen(insp: Inspection | None = None, error: str | None = None) -> dict:
+    def screen(insp: Inspection | None = None, error: str | None = None, resend: bool = False) -> dict:
         """Everything the templates need, for the empty screen, a result, or an error."""
         data = {
             "cities": [(city_id, rules.jurisdiction.name) for city_id, rules in ctx.cities.items()],
             "bin_types": [(b, BIN_LABELS[b]) for b in BIN_TYPES],
             "insp": insp, "out": None, "error": error, "public_demo": ctx.public_demo,
+            "resend": resend,     # offer "Send again": the photo was fine, the server failed (503)
         }
         if insp is not None:
             rules = ctx.rules_for(insp.city)
@@ -298,6 +299,7 @@ def register_pages(app: FastAPI, ctx: Context,
     def refused(request: Request, exc: InspectionError) -> HTMLResponse:
         """Show the message where the result would have been (a fragment for HTMX, the whole screen otherwise)."""
         name = "_work.html" if request.headers.get("HX-Request") else "inspect.html"
-        return templates.TemplateResponse(request, name, screen(error=exc.message), status_code=exc.status)
+        data = screen(error=exc.message, resend=exc.status >= 500)
+        return templates.TemplateResponse(request, name, data, status_code=exc.status)
 
     return refused

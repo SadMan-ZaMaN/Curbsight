@@ -3,6 +3,7 @@
 //   2. attach the phone's location to each photo, if the inspector allows it
 //   3. show real upload progress, then "checking", while the photo is being analysed
 //   4. show the confirmation time in the phone's own time zone
+//   5. say so when the photo didn't go through, and send the same photo again (M33)
 (function () {
   "use strict";
   var form = document.getElementById("capture");
@@ -63,8 +64,12 @@
     bar.style.width = Math.round(sent * 100) + "%";
     if (sent >= 1) text.textContent = "Checking the photo…";   // uploaded; the server is looking at it
   });
-  form.addEventListener("htmx:afterRequest", function () {
-    photo.value = "";   // so the same photo can be chosen again after a failed upload
+  form.addEventListener("htmx:afterRequest", function (e) {
+    // After an answer (a result, or a refusal like "not an image"), forget the photo, so the same file can
+    // be chosen again. After a server failure (5xx) or no answer at all (status 0), the photo was fine:
+    // keep it for "Send again".
+    var status = e.detail.xhr ? e.detail.xhr.status : 0;
+    if (status > 0 && status < 500) photo.value = "";
   });
 
   // ---- 4. Local times. The server writes UTC; the phone knows its own time zone.
@@ -75,5 +80,28 @@
     });
   }
   localTimes(document);
-  document.body.addEventListener("htmx:afterSettle", function () { localTimes(document); });
+  document.body.addEventListener("htmx:afterSettle", function () { localTimes(document); offerResend(); });
+
+  // ---- 5. Failures. Our own 503 is swapped in by HTMX with its message (base.html). Anything else, an
+  // answer that isn't ours (FastAPI's bare 500, the host's proxy page) or no answer at all, HTMX drops;
+  // then show the page's own message instead of nothing.
+  function showFailed() {
+    var work = document.getElementById("work");
+    var panel = document.getElementById("send-failed").content.firstElementChild.cloneNode(true);
+    work.replaceWith(panel);
+    offerResend();
+  }
+  function offerResend() {   // "Send again" only while the file input still holds the photo
+    document.querySelectorAll("[data-resend]").forEach(function (button) {
+      button.hidden = photo.files.length === 0;
+    });
+  }
+  ["htmx:responseError", "htmx:sendError", "htmx:timeout"].forEach(function (name) {
+    form.addEventListener(name, showFailed);
+  });
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-resend]") && photo.files.length) {
+      photo.dispatchEvent(new Event("change", { bubbles: true }));   // what choosing a photo does: hx-trigger
+    }
+  });
 })();

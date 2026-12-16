@@ -6,7 +6,9 @@
     <h1 class="text-2xl font-bold leading-tight">That didn't go through</h1>
     <p class="mt-2">{{ error[:1] | upper }}{{ error[1:] }}.</p>
   </div>
+  {% if resend %}{% include "_resend.html" %}{% else %}
   <label for="photo" role="button" tabindex="0" class="mt-5 flex min-h-14 w-full cursor-pointer items-center justify-center rounded-md bg-ink text-lg font-semibold text-paper">Take photo</label>
+  {% endif %}
 </main>
 
 {% elif out %}
@@ -35,8 +37,23 @@
     <h1 class="mt-1 text-[32px] font-bold leading-[1.05]">
       {%- if out.hazard %}Hazard in this cart
       {%- elif wrong %}{{ wrong }} wrong item{{ "s" if wrong != 1 }}
+      {%- elif not out.detections %}No items found
       {%- else %}Nothing wrong found{% endif -%}
     </h1>
+    {#- "Nothing found" is what the camera did, not what the cart is: say so (step 4.4). -#}
+    {% set kept = out.detections | selectattr("kept") | list | length %}
+    {% if not out.detections %}
+    <p class="mt-2">The camera found nothing it recognises. That doesn't mean the cart is clean: look inside, and add anything wrong below.</p>
+    {% elif not wrong and kept %}
+    <p class="mt-2">{{ kept }} item{{ "s" if kept != 1 }} found, {{ "all " if kept != 1 }}fine in this cart.</p>
+    {% endif %}
+    {#- Measured on the upload (app/quality.py). A warning, not a refusal: the inspector decides. -#}
+    {% for warning in out.photo_warnings %}
+    <p class="mt-3 border-l-4 border-tag pl-3" role="note">
+      {%- if warning == "blurry" %}<strong>This photo looks blurry,</strong> so the camera may have missed items.
+      {%- else %}<strong>This photo is very dark,</strong> so the camera may have missed items or seen some that aren't there.{% endif %}
+      {%- if editable %} Take a new one if you can.{% endif %}</p>
+    {% endfor %}
     <p class="mt-2 text-muted">{% if editable %}Check each item below, then confirm.{% else %}Confirmed <time datetime="{{ out.confirmed_at.isoformat() }}" data-local-time>{{ out.confirmed_at.strftime("%H:%M") }} UTC</time>. This inspection can no longer be changed.{% endif %}</p>
 
     {% if out.problems %}
@@ -55,7 +72,7 @@
   <section class="px-4 pt-6 pb-4">
     <h2 class="text-lg font-bold">What the camera found</h2>
     {% if not out.detections %}
-    <p class="mt-1 text-muted">Nothing. If you can see a problem, add it below.</p>
+    <p class="mt-1 text-muted">Nothing.</p>   {#- the heading's paragraph already says to look and add -#}
     {% endif %}
     <ul class="mt-2">
       {% for d in out.detections %}

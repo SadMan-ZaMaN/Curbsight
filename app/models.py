@@ -10,6 +10,7 @@ a Pydantic model.
 """
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Optional
 
 from sqlalchemy import Engine
 from sqlmodel import Field, Relationship, SQLModel, create_engine
@@ -42,6 +43,8 @@ class Inspection(SQLModel, table=True):
     # Always in id order: the numbers on the photo and in the inspector's list must agree.
     detections: list["Detection"] = Relationship(back_populates="inspection",
                                                  sa_relationship_kwargs={"order_by": "Detection.id"})
+    # Optional["..."], not "PhotoCheck | None": SQLModel can't look up a class named inside a "|" string.
+    photo_check: Optional["PhotoCheck"] = Relationship(sa_relationship_kwargs={"uselist": False})
 
 
 class Detection(SQLModel, table=True):
@@ -83,6 +86,18 @@ class ResidentLink(SQLModel, table=True):
     """
     token: str = Field(primary_key=True)
     inspection_id: int = Field(foreign_key="inspection.id", unique=True)
+
+
+class PhotoCheck(SQLModel, table=True):
+    """How sharp and how bright the uploaded photo was (app/quality.py, step 4.4).
+
+    The measurements are stored; whether they deserve a warning is decided when the inspection is read,
+    from the thresholds in app/quality.py. Its own table, like FrozenVerdict, because create_all() never
+    adds a column to an existing table, and inspections from before step 4.4 simply have no row.
+    """
+    inspection_id: int = Field(foreign_key="inspection.id", primary_key=True)
+    sharpness: float                       # variance of the Laplacian on the 640-px grey copy
+    brightness: float                      # average grey level, 0..255
 
 
 def make_engine(db_path: Path) -> Engine:
