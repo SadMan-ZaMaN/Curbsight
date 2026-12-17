@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time study sheets</title>
+<meta name="claude:search" content="Printable sheets for timing cart inspections on paper against the CurbSight app: instructions with a crossover schedule, a loading sheet listing what goes in each of 10 test carts, a timing sheet, and 10 paper inspection tags with Boise's blue-cart rules. Laid out as A4 pages that also fit US Letter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--ground:light-dark(#e9e9e6,#1c1c1c);--ink:#141414;--muted:#5a5a5a;--rule:#bdbdbd;--lid:#1f5fae;--tag:#ffd400;--hazard:#d3271c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.45 "Public Sans",ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+.note{max-width:210mm;margin:16px auto;padding:0 16px;color:light-dark(#3a3a3a,#cfcfcf);font-size:14px}
+.sheet{background:#fff;color:var(--ink);width:min(210mm,100% - 32px);margin:16px auto;padding:14mm 14mm 12mm;box-shadow:0 1px 3px rgb(0 0 0/.25)}
+.band{background:var(--lid);color:#fff;margin:-14mm -14mm 8mm;padding:7mm 14mm 6mm;display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.band h1{margin:0;font-size:30px;line-height:1.05;font-weight:800}
+.band p{margin:0;font-weight:600;opacity:.9}
+h2{font-size:18px;margin:6mm 0 2mm;line-height:1.2}
+p{margin:0 0 2mm}
+.muted{color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--rule);padding:6px 6px;text-align:left;vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.grid td,.grid th{text-align:center}
+.grid td:first-child,.grid th:first-child{text-align:left}
+.pa{font-weight:700}
+.first{display:inline-block;background:var(--tag);padding:0 6px;font-weight:700}
+.blank{height:34px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4mm 8mm}
+ol,ul{margin:0 0 2mm;padding-left:20px}
+li{margin-bottom:1mm}
+.box{display:inline-block;width:18px;height:18px;border:2px solid var(--ink);vertical-align:-4px;margin-right:6px;background:#fff}
+.field{display:flex;gap:8px;align-items:end;margin-bottom:3mm}
+.field b{white-space:nowrap}
+.field span{flex:1;border-bottom:1.5px solid var(--ink);height:22px}
+.tagno{font-size:52px;line-height:.9;font-weight:800}
+.item{display:grid;grid-template-columns:28px minmax(0,1fr) 64px;gap:8px;align-items:start;padding:7px 0;border-bottom:1px solid var(--rule)}
+.item .box{width:24px;height:24px;margin:1px 0 0}
+.item b{display:block;font-size:15px}
+.item small{display:block;font-size:12.5px;line-height:1.35;color:#333}
+.item.hz b{color:var(--hazard)}
+.item.hz{border-left:5px solid var(--hazard);padding-left:6px;margin-left:-11px}
+.count{font-size:12px;color:var(--muted);text-align:right}
+.count span{display:block;border-bottom:1.5px solid var(--ink);height:22px;margin-top:2px}
+.clean{margin-top:3mm;padding:8px 10px;border:2px solid var(--ink);font-weight:700}
+.foot{margin-top:4mm;font-size:12.5px;color:var(--muted)}
+.plan td:nth-child(2){font-weight:600}
+.across th,.across td{padding:6px 4px}
+#timing td{height:52px;vertical-align:middle}
+#timing td:last-child{width:22%}
+.across .first{padding:0 3px}
+@media (max-width:600px){.sheet{padding:18px 16px}.band{margin:-18px -16px 18px;padding:18px 16px}.tagno{font-size:40px}}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  .note{display:none}
+  .sheet{width:auto;margin:0;padding:0;box-shadow:none;break-after:page;font-size:13.5px}
+  .sheet h2{margin:3mm 0 1.5mm;font-size:16px}
+  .band{padding:5mm 6mm 4mm}.band h1{font-size:26px}
+  th,td{padding:4px 6px}
+  .sheet:last-child{break-after:auto}
+  .band{margin:0 0 6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .first,.item.hz{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<p class="note">13 pages to print: instructions, the loading sheet, the timing sheet and 10 paper tags. A4, and they fit US Letter too. Print one copy; the tags are used once each.</p>
+
+<!-- 1. Instructions -->
+<section class="sheet">
+  <div class="band"><h1>Time study: paper or the app?</h1><p>CurbSight · Fri 18 Dec · 10 carts</p></div>
+  <p>We time how long one cart inspection takes on paper and with the app, on the same 10 carts. Each cart is inspected <b>twice</b>: once on paper and once with the app, by <b>two different people</b>, so nobody looks into a cart they've already seen.</p>
+
+  <h2>Roles</h2>
+  <div class="cols">
+    <p><b>Inspector A</b> and <b>Inspector B</b> do the inspections.<br><b>Timer</b> runs a phone stopwatch and fills in the timing sheet.<br><b>Loader</b> (can be the timer) fills the carts from the loading sheet before anyone looks.</p>
+    <p class="muted">Only one inspector free? Then one person does both methods on every cart, in the order below, and we write down that the second method always had the advantage of knowing the cart.</p>
+  </div>
+
+  <h2>Who does what, cart by cart</h2>
+  <div class="scroll"><table class="grid across" id="schedule"></table></div>
+  <p class="muted">The inspector who waits stands where they can't see into the cart. Nobody touches the contents between the two looks: close the lid after the first one.</p>
+
+  <h2>Start and stop the stopwatch</h2>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Paper</th><th>App</th></tr></thead>
+    <tbody>
+      <tr><td><b>Start</b></td><td>the inspector's hand touches the lid</td><td>the inspector's hand touches the lid</td></tr>
+      <tr><td><b>Stop</b></td><td>pen down after the last tick; the tag is ready to hang on the cart</td><td>taps <b>Confirm inspection</b></td></tr>
+      <tr><td><b>Counts</b></td><td>looking, writing the date and route, ticking items</td><td>the photo, waiting for the result, removing wrong boxes, adding items the camera missed</td></tr>
+    </tbody>
+  </table></div>
+  <p>Do the inspection properly both ways: if the camera misses something you can see, add it. That's part of the job.</p>
+
+  <h2>Before cart 1</h2>
+  <ol>
+    <li>Load all 10 carts from the loading sheet, lids closed.</li>
+    <li>App inspector: open <b>curbsight.onrender.com</b> on the phone a minute early (the free server sleeps and takes about a minute to wake). Choose <b>Recycling</b>, city <b>Boise, ID (Curb It)</b>, route <b>TS</b>.</li>
+    <li>Paper inspector: clipboard, pen, tags 1–10 in order.</li>
+    <li>One practice cart each, both methods, with any spare bin. <b>Not timed.</b></li>
+  </ol>
+
+  <h2>If something goes wrong</h2>
+  <p>Don't redo the cart (the second try knows the cart). Write what happened in the cart's <i>Notes</i> on the timing sheet, and carry on. Every cart is reported, mistakes included.</p>
+  <p><b>Keep all 10 filled-in tags and the loading sheet.</b> They show what was found on paper and what was really in each cart.</p>
+</section>
+
+<!-- 2. Loading sheet -->
+<section class="sheet">
+  <div class="band"><h1>Loading sheet</h1><p>For the loader only · inspectors don't look</p></div>
+  <p>Put these <b>wrong items</b> in each cart, plus <b>4 to 6 items that belong</b> (cans, plastic bottles, flattened cardboard, clean paper), mixed so the wrong ones aren't all on top. Carts 2 and 7 have nothing wrong. Tick each cart when it's loaded; if you had to change something, write what.</p>
+  <div class="scroll"><table class="plan">
+    <thead><tr><th>Cart</th><th>Wrong items to put in</th><th>Loaded</th><th>Changed?</th></tr></thead>
+    <tbody id="plan"></tbody>
+  </table></div>
+
+  <h2>What to collect</h2>
+  <div class="cols" id="shopping"></div>
+  <p class="foot">For the battery and electronics items use an old remote control, a dead phone or a charger. Never a swollen or damaged battery.</p>
+</section>
+
+<!-- 3. Timing sheet -->
+<section class="sheet">
+  <div class="band"><h1>Timing sheet</h1><p>Seconds, from lid to done</p></div>
+  <div class="field"><b>Date</b><span></span><b>Timer</b><span></span><b>A is</b><span></span><b>B is</b><span></span></div>
+  <div class="scroll"><table class="grid">
+    <thead><tr><th>Cart</th><th>First</th><th>Paper by</th><th>Paper (s)</th><th>App by</th><th>App (s)</th><th>App No.</th><th>Notes</th></tr></thead>
+    <tbody id="timing"></tbody>
+  </table></div>
+  <p class="foot"><b>App No.</b> is the number at the top of the app's result (for example "No. 12"). It lets us match each cart to what the app saved.<br>Afterwards, type the rows into <b>docs/time-study/results.csv</b>, one line per cart, exactly as written here.</p>
+</section>
+
+<!-- 4–13. Paper tags -->
+<div id="tags"></div>
+
+<script>
+{
+  const ITEMS = [
+    {id:"plastic_film", name:"Plastic bags & film", fix:"Loose plastic bags and wrap jam the sorting machines. Put them in the trash, or collect them in an orange Hefty ReNew bag (collected until June 30, 2027)."},
+    {id:"bagged_material", name:"Recyclables in a bag", fix:"Put recyclables loose in the blue cart. The only bag allowed is the orange Hefty ReNew bag."},
+    {id:"food_waste", name:"Food scraps", fix:"Food scraps, including meat, dairy and bones, go in the compost cart."},
+    {id:"foam", name:"Foam (polystyrene)", fix:"Loose foam is not accepted in the blue cart. Put it in the trash, or in an orange Hefty ReNew bag."},
+    {id:"tangler", name:"Hoses, rope, cords & string lights", fix:"Hoses, rope, cords and string lights wrap around sorting equipment. Keep them out of the blue cart: put them in the trash."},
+    {id:"hazardous", name:"Batteries, vapes & electronics", hazard:true, fix:"Lithium and rechargeable batteries, vapes and electronics start fires in trucks. Take them to a mobile household hazardous waste collection site or the Ada County HHW facility. Only plain alkaline AA, AAA, C and D batteries may go in the trash."},
+    {id:"textile", name:"Clothing & textiles", fix:"Clothing and fabric are not recyclable in the blue cart. Donate clothes that can still be worn; put worn-out textiles in the trash."},
+    {id:"soiled_paper", name:"Food-soiled paper", fix:"Food-soiled paper can't be recycled. Put used napkins and paper towels in the compost cart; greasy pizza boxes and paper plates go in the trash."},
+    {id:"glass", name:"Glass bottles & jars", fix:"Glass is not accepted in the blue recycle cart. Recycle bottles and jars in a Glass Only cart or at a free glass drop-off site."},
+  ];
+  const NAME = Object.fromEntries(ITEMS.map(i => [i.id, i.name]));
+  // What goes in each cart (wrong items only). Each appears in 2 or 3 carts; carts 2 and 7 are clean.
+  const PLAN = [
+    ["plastic_film", "glass"],
+    [],
+    ["food_waste", "foam", "plastic_film"],
+    ["hazardous", "textile"],
+    ["bagged_material", "soiled_paper"],
+    ["glass", "tangler", "food_waste"],
+    [],
+    ["plastic_film", "plastic_film", "hazardous"],
+    ["foam", "soiled_paper", "textile"],
+    ["tangler", "bagged_material", "glass"],
+  ];
+  const EXAMPLES = {plastic_film:"plastic bags", bagged_material:"cans tied up in a bag", food_waste:"portions of food scraps",
+    foam:"foam cups or trays", tangler:"lengths of rope, hose or cable", hazardous:"old remote, dead phone or charger",
+    textile:"old T-shirts or socks", soiled_paper:"greasy napkins or pizza-box pieces", glass:"glass jars or bottles"};
+  // Crossover: A on paper for carts 1-5, B for 6-10; odd carts start on paper, even carts with the app.
+  const carts = PLAN.map((wrong, i) => {
+    const n = i + 1, paper = n <= 5 ? "A" : "B";
+    return {n, wrong, paper, app: paper === "A" ? "B" : "A", first: n % 2 ? "Paper" : "App"};
+  });
+  const count = list => Object.entries(list.reduce((m, id) => (m[id] = (m[id] || 0) + 1, m), {}));
+  const wrongText = w => w.length ? count(w).map(([id, k]) => (k > 1 ? k + " × " : "") + NAME[id]).join(", ") : "Nothing wrong";
+
+  const row = (label, cell) => `<tr><th>${label}</th>${carts.map(c => `<td>${cell(c)}</td>`).join("")}</tr>`;
+  document.getElementById("schedule").innerHTML =
+    row("Cart", c => `<b>${c.n}</b>`) +
+    row("Paper", c => `<span class="pa">${c.paper}</span>`) +
+    row("App", c => `<span class="pa">${c.app}</span>`) +
+    row("Goes first", c => `<span class="first">${c.first}</span>`);
+
+  document.getElementById("plan").innerHTML = carts.map(c =>
+    `<tr><td>${c.n}</td><td>${wrongText(c.wrong)}</td><td><span class="box"></span></td><td class="blank"></td></tr>`).join("");
+
+  const need = count(PLAN.flat());
+  document.getElementById("shopping").innerHTML = `<ul>${need.map(([id, k]) =>
+    `<li><b>${k}</b> ${EXAMPLES[id]} <span class="muted">(${NAME[id].toLowerCase()})</span></li>`).join("")}</ul>` +
+    `<ul><li><b>40 to 60</b> items that belong: cans, plastic bottles, cardboard, clean paper</li><li><b>10</b> bins or boxes as carts, numbered 1 to 10 on the side</li><li>A phone stopwatch, a pen, a clipboard</li></ul>`;
+
+  document.getElementById("timing").innerHTML = carts.map(c =>
+    `<tr><td>${c.n}</td><td><span class="first">${c.first}</span></td><td class="pa">${c.paper}</td><td class="blank"></td><td class="pa">${c.app}</td><td></td><td></td><td></td></tr>`).join("");
+
+  document.getElementById("tags").innerHTML = carts.map(c => `
+<section class="sheet">
+  <div class="band"><h1>Oops! Something in this cart doesn't belong</h1><p>Blue recycle cart · Boise, ID (Curb It)</p></div>
+  <div class="field"><span class="tagno" style="flex:none;border:0;height:auto">${c.n}</span><b>Date</b><span></span><b>Route</b><span></span><b>Inspector</b><span style="flex:none;width:44px;text-align:center;font-weight:800;font-size:20px;border:0">${c.paper}</span></div>
+  <p class="muted">Tick what you found in the cart and write how many. One tick per kind of item.</p>
+  ${ITEMS.map(i => `<div class="item${i.hazard ? " hz" : ""}"><span class="box"></span><div><b>${i.name}${i.hazard ? " · fire risk" : ""}</b><small>${i.fix}</small></div><div class="count">How many<span></span></div></div>`).join("")}
+  <div class="clean"><span class="box"></span>Nothing wrong found. Thank you!</div>
+  <p class="foot">Time study, cart ${c.n} of 10 · paper method · the rules and texts are the same as the app's (rules/boise.yaml).</p>
+</section>`).join("");
+}
+</script>
+</body>
+</html>
