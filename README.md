@@ -1,12 +1,52 @@
 # CurbSight
 
-**AI-assisted curbside bin inspections for cleaner recycling and compost.**
+**One photo of a curbside cart → what's wrong in it, under that city's own rules → a notice the resident can read on their phone, and the records the city must keep.**
 
-An inspector photographs an open bin with a phone. CurbSight finds the contaminants (plastic bags, food in the recycling, batteries and more), judges them against *that city's* own rules, and produces a personalized notice for the resident plus the route-review records California cities must keep under SB 1383. No hardware is needed beyond a phone.
+**Try it:** https://curbsight.onrender.com (free server: the first visit can take about a minute to wake it, then about 7–8 s a photo) · **Dashboard:** https://curbsight.onrender.com/dashboard · **Demo video:** *(link added after upload)*
 
-> Built for **Arbiter Hacks V1, Theme track: Rethinking Waste**. Work in progress.
+<p>
+<img src="docs/images/result-boise.jpg" width="240" alt="The inspector's screen: two glass jars boxed and numbered, 'wrong' in Boise's blue recycle cart">
+<img src="docs/images/result-san-francisco.jpg" width="240" alt="The same photo under San Francisco's rules: the jars are fine">
+<img src="docs/images/dashboard-impact.jpg" width="400" alt="The dashboard's 'Did the tags work?' estimate on the simulated city">
+</p>
 
-## Status
+*Same photo, two cities: glass is wrong in Boise's blue cart and fine in San Francisco's. Right: the city dashboard's impact estimate, on a simulated city.*
+
+## The problem
+
+About **15–25%** of what goes into curbside recycling carts doesn't belong there ([National Academies, 2025](https://www.nationalacademies.org/read/27978/chapter/4): 15–20% on average). Plastic bags wrap around sorting machines, and batteries and vapes start fires in trucks and plants ([Resource Recycling, 2025](https://resource-recycling.com/e-scrap/2025/12/09/vape-fires-cost-waste-recycling-sector-2-5b-yearly/)).
+
+Cities already have a fix that works: **cart tagging**. An inspector opens carts on a route and leaves a tag saying what was wrong. In Spokane County, tags that named the actual items cut contamination by **12.9 percentage points**, against **3.4** on routes without tags ([summary, 2020](https://static.spokanecity.org/documents/solidwaste/recycling/cart-tagging-executive-summary-2020-spokane-county.pdf)). In California it's also **the law**: SB 1383 requires every jurisdiction to inspect containers on every route each year, notify households, and keep records for audits ([14 CCR §18984.5](https://regulations.justia.com/states/california/title-14/division-7/chapter-12/article-3/section-18984-5)).
+
+But it's done by eye and on paper, and what's "wrong" changes from city to city. CurbSight makes that job faster, item-specific and auditable, with nothing but a phone.
+
+## How it works
+
+```
+ inspector's phone            server (FastAPI, one container, plain CPU)                       outputs
+ ─────────────────            ─────────────────────────────────────────────                    ───────
+ photo of the open  ──►  clean the photo (upright, GPS removed, 1600 px)
+ cart, city, route        │
+                          ├─► YOLO11s (fine-tuned)  ─┐  9 kinds of contaminant,
+                          └─► YOLOE (text prompts)  ─┴─ each kind from one model (ONNX Runtime)
+                                                      │
+                          city rules: rules/<city>.yaml ─► verdict per item: fine / wrong cart /
+                                                           hazard + the city's own fix text
+                                                      │
+ inspector removes a  ◄── numbered boxes + close-ups ─┘
+ wrong box, adds a
+ missed item, confirms ──► verdicts frozen, saved in SQLite ──►  notice (print or phone, QR code,
+                                                                  English / Spanish / Chinese)
+                                                             ──►  city dashboard: map, trends,
+                                                                  "did the tags work?" estimate,
+                                                                  SB 1383 records as CSV
+```
+
+- **A person confirms every result.** The model suggests; the inspector removes wrong boxes and adds what it missed. Nothing reaches a resident without that.
+- **Rules are data, not code.** Each city is one YAML file, written from the city's official guide, with its sources and retrieval date, and checked when the app starts. Adding a city means writing a file.
+- **Built for $0.** Trained on Kaggle's free GPU, runs on a CPU, hosted on a free server (0.1 CPU, 512 MB), so the app was tuned to fit it: one photo at a time, one thread per model.
+
+## What it does
 
 | Part | State |
 |---|---|
@@ -152,6 +192,31 @@ pytest
 ```
 
 `requirements-app.txt` lists only what the web app needs, pinned to the versions the tests passed with; the Docker image installs that one. `requirements.txt` adds the test and data tools.
+
+## Limitations, honestly
+
+- **The model is strong on one thing.** Plastic bags in real bin footage: mAP50 0.78. Glass, foam and rope score 0.06–0.20 on small test sets; food, soiled paper and textiles about 0; batteries aren't measured (no test set has any). On our first phone photos of a household bin, YOLO11s found none of the 6 wrong items. That's why a person confirms everything.
+- **The bin test uses the same truck cameras on later days**, so it doesn't prove performance on phone photos. That needs our own labelled photos ([docs/data-collection.md](docs/data-collection.md)).
+- **The dashboard runs on a simulated city.** Only the size of the tagging effect comes from a real study. It shows the method, not that CurbSight's notices work: that needs a real pilot.
+- **Not yet measured:** how many seconds an inspection takes with the app against paper. The study is designed and its sheets are ready ([docs/time-study/](docs/time-study/)); it runs after this submission.
+- **The Spanish and Chinese notice texts** were written with an AI tool and haven't been checked by a native speaker.
+- **Privacy:** stored photos are stripped of their metadata, and the public demo keeps no locations. Faces and house numbers aren't blurred yet.
+- **No login yet**: anyone with the link can see the demo's inspections.
+
+## What's next
+
+1. Our own labelled phone photos of real carts, to train and test the model on the real job.
+2. The time study: paper against the app, on the same carts, by two inspectors.
+3. Blur faces and house numbers before a photo is stored.
+4. More cities: one rules file each.
+5. Logins for inspectors and city staff.
+
+## Built with
+
+**Languages and frameworks:** Python, FastAPI, Starlette, Uvicorn, SQLModel, SQLAlchemy, SQLite, Jinja2, htmx, Tailwind CSS, Leaflet, segno (QR codes), Pillow, NumPy, Docker. **Machine learning:** Ultralytics YOLO11 (training and export), YOLOE with MobileCLIP's text model (class prompts), ONNX Runtime (inference), Kaggle's free GPU (training). **Data:** TACO, Bower, a synthetic Mendeley dataset and the Remondis Contamination Dataset (see [Credits](#credits)); OpenStreetMap tiles. **Hosting:** Render (free web service), GitHub releases for the model files.
+
+**AI tools:** [Claude Code](https://claude.com/claude-code) (Anthropic) was used throughout as a coding and writing assistant: for code, tests, the dataset scripts, the documentation and the demo video's script and graphics. Every result in this README comes from a run of the code, and every test was checked to fail when the code is broken on purpose. The Spanish and Chinese notice texts were also written with an AI tool.
+
 
 ## Credits
 

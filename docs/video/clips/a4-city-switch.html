@@ -1,0 +1,27 @@
+<!DOCTYPE html><html data-duration="10"><head><meta charset="utf-8"><link rel="stylesheet" href="_clip.css"><style>
+h1{position:absolute;left:120px;top:60px;font-size:62px;font-weight:800;animation:up .7s .2s both}
+.panel{position:absolute;top:180px;width:800px;height:820px;background:#fff;color:var(--ink);border-radius:8px;padding:34px;display:grid;grid-template-columns:420px 1fr;gap:30px;animation:up .8s both}
+.ph{position:relative;width:420px;height:560px;background:url(taco_0839.jpg) center/cover}
+.bx{position:absolute;border:6px solid;animation:fade .4s both}
+.bx b{position:absolute;top:-6px;left:-6px;width:46px;height:46px;display:grid;place-items:center;font-size:30px;font-weight:900}
+.city{font-size:26px;font-weight:700;color:#5a5a5a}
+.verdict{font-size:52px;line-height:1.05;font-weight:800;margin:14px 0 22px}
+.fix{font-size:25px;line-height:1.35}
+.panel .file{position:absolute;left:34px;bottom:30px;font:600 24px ui-monospace,Consolas,monospace;color:#5a5a5a}
+#credit{position:absolute;right:120px;bottom:24px;font-size:20px;opacity:.7}
+</style></head><body>
+<h1>Same photo. Two cities. Two answers.</h1>
+<div class="panel" style="left:120px;animation-delay:.6s">
+  <div class="ph"><div class="bx" style="left:1.7%;top:23.7%;width:39.1%;height:30.4%;border-color:var(--tag);animation-delay:2s"><b style="background:var(--tag)">1</b></div><div class="bx" style="left:65.4%;top:15.6%;width:32.8%;height:28.9%;border-color:var(--tag);animation-delay:2.2s"><b style="background:var(--tag)">2</b></div></div>
+  <div><p class="city">Boise, ID · blue recycle cart</p><p class="verdict a" style="animation:up .6s 2.6s both"><span class="tag">2 wrong items</span></p>
+  <p class="fix a" style="animation:fade .6s 3.4s both"><b>Glass bottles &amp; jars.</b> Glass is not accepted in the blue recycle cart. Recycle bottles and jars in a Glass Only cart or at a free glass drop-off site.</p></div>
+  <p class="file">rules/boise.yaml</p>
+</div>
+<div class="panel" style="left:1000px;animation-delay:4.6s">
+  <div class="ph"><div class="bx" style="left:1.7%;top:23.7%;width:39.1%;height:30.4%;border-color:#141414;animation-delay:5.6s"><b style="background:#141414;color:#fff">1</b></div><div class="bx" style="left:65.4%;top:15.6%;width:32.8%;height:28.9%;border-color:#141414;animation-delay:5.8s"><b style="background:#141414;color:#fff">2</b></div></div>
+  <div><p class="city">San Francisco · blue recycling cart</p><p class="verdict a" style="animation:up .6s 6.2s both">Nothing wrong found</p>
+  <p class="fix a" style="animation:fade .6s 7s both">2 items found, all fine in this cart.</p></div>
+  <p class="file">rules/san_francisco.yaml</p>
+</div>
+<p id="credit">Photo: TACO dataset (Proença &amp; Simões), CC BY 4.0</p>
+</body></html>

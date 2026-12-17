@@ -1,0 +1,30 @@
+<!DOCTYPE html><html data-duration="12"><head><meta charset="utf-8"><link rel="stylesheet" href="_clip.css"><style>
+svg{position:absolute;left:170px;top:150px;width:760px;height:900px;overflow:visible}
+#lid{transform-origin:110px 250px;animation:open 1s .4s both cubic-bezier(.3,.8,.3,1)}
+@keyframes open{from{transform:rotate(0)}to{transform:rotate(-32deg)}}
+.drop{animation:drop .9s both cubic-bezier(.5,0,.8,.6)}
+@keyframes drop{from{transform:translateY(-520px);opacity:0}15%{opacity:1}to{transform:none;opacity:1}}
+#spark{transform-origin:520px 250px;animation:spark 2.4s 3.9s both}
+@keyframes spark{0%{opacity:0;transform:scale(.2)}12%{opacity:1;transform:scale(1.25)}30%{transform:scale(.9)}50%{transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
+#line{position:absolute;left:1000px;top:330px;width:820px;font-size:88px;line-height:1.05;font-weight:800}
+#line span{display:inline-block;animation:up .5s both}
+#src{position:absolute;left:1000px;top:860px;width:820px}
+</style></head><body>
+<svg viewBox="0 0 760 900">
+  <ellipse cx="380" cy="860" rx="300" ry="26" fill="#000" opacity=".25"/>
+  <g class="drop" style="animation-delay:1.5s"><path d="M300 150 q-40 60 -10 120 q60 40 120 0 q30-70 -20-120 q-20 30 -45 0 q-20 20 -45 0z" fill="#fff" opacity=".88"/></g>
+  <g class="drop" style="animation-delay:2.3s"><rect x="420" y="160" width="90" height="120" rx="18" fill="#9fd3c7" opacity=".9"/><rect x="432" y="138" width="66" height="30" rx="6" fill="#c9c9c9"/><rect x="438" y="185" width="16" height="80" rx="8" fill="#fff" opacity=".6"/></g>
+  <g class="drop" style="animation-delay:3.1s"><rect x="480" y="226" width="80" height="44" rx="6" fill="#2b2b2b"/><rect x="560" y="237" width="12" height="22" rx="3" fill="#2b2b2b"/><rect x="490" y="234" width="30" height="28" fill="#ffd400"/></g>
+  <path d="M120 260 L640 260 L600 840 L160 840 Z" fill="#2a74cc"/>
+  <path d="M120 260 L250 260 L215 840 L160 840 Z" fill="#fff" opacity=".1"/>
+  <path d="M640 260 L560 260 L540 840 L600 840 Z" fill="#000" opacity=".18"/>
+  <rect x="210" y="380" width="340" height="44" rx="8" fill="#fff" opacity=".9"/>
+  <text x="380" y="412" fill="#1f5fae" font-size="28" font-weight="800" text-anchor="middle">RECYCLE</text>
+  <circle cx="200" cy="845" r="38" fill="#222"/><circle cx="200" cy="845" r="16" fill="#555"/>
+  <g id="spark"><path d="M520 170 L540 230 L600 220 L550 260 L590 320 L525 280 L480 330 L495 265 L440 240 L505 232Z" fill="#ffd400"/><path d="M520 205 L530 238 L560 234 L535 254 L552 284 L522 266 L500 290 L506 260 L480 246 L512 240Z" fill="#d3271c"/></g>
+  <g id="lid"><path d="M100 230 L660 230 L660 262 L100 262 Z" fill="#163f73"/><rect x="330" y="214" width="100" height="18" rx="6" fill="#163f73"/></g>
+</svg>
+<p id="line"></p>
+<p id="src" class="small a" style="animation:fade .8s 9.2s both">Typical share of contamination in curbside recycling: 15–25%</p>
+<script>{const w="About 1 in 5 things in a recycling cart doesn't belong.".split(" ");document.getElementById("line").innerHTML=w.map((x,i)=>`<span style="animation-delay:${5+i*.28}s">${i==1?`<b class="tag">${x}</b>`:x}</span>`).join(" ")}</script>
+</body></html>

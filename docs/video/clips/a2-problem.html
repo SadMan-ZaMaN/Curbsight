@@ -1,0 +1,39 @@
+<!DOCTYPE html><html data-duration="23"><head><meta charset="utf-8"><link rel="stylesheet" href="_clip.css"><style>
+#p1{position:absolute;inset:0;padding:130px 160px;animation:out .6s 11.4s both}
+h1{font-size:84px;line-height:1.05;font-weight:800;margin-bottom:90px}
+.row{display:grid;grid-template-columns:430px 1fr;align-items:center;gap:40px;margin-bottom:56px}
+.row p{font-size:40px;font-weight:700}
+.bar{height:110px;display:flex;align-items:center;transform-origin:left;animation:grow 1.6s both cubic-bezier(.2,.7,.2,1)}
+.bar b{font-size:54px;font-weight:800;padding-left:28px;white-space:nowrap}
+#p2{position:absolute;inset:0;padding:120px 160px}
+.card{background:#fff;color:var(--ink);padding:56px 64px;width:1040px;border-radius:6px;animation:up .8s 12s both}
+.card h2{font-size:70px;font-weight:800;line-height:1.05;margin-bottom:36px}
+.tick{font-size:50px;font-weight:700;display:flex;gap:28px;align-items:center;margin-top:22px;animation:up .6s both}
+.tick i{width:58px;height:58px;background:var(--tag);display:grid;place-items:center;font-style:normal;font-weight:900;font-size:42px}
+.tags{position:absolute;right:150px;top:200px;width:430px;height:620px}
+.t{position:absolute;width:360px;height:540px;background:#ffd400;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:inr .7s both;padding:40px 34px;color:var(--ink)}
+.t::before{content:"";position:absolute;top:26px;left:50%;width:46px;height:46px;margin-left:-23px;border-radius:50%;background:var(--lid)}
+.t p{margin-top:70px;font-weight:800;font-size:38px;line-height:1.1}
+.t s{display:block;height:16px;background:rgba(0,0,0,.18);margin-top:22px;text-decoration:none}
+#by{position:absolute;left:160px;bottom:90px;font-size:50px;font-weight:800;animation:up .7s 19s both}
+</style></head><body>
+<div id="p1">
+  <h1>Cart tags that name the item work</h1>
+  <div class="row"><p>Routes with tags</p><div class="bar a" style="width:1000px;background:var(--tag);color:var(--ink);animation-delay:1.2s"><b>−12.9 points</b></div></div>
+  <div class="row"><p>Routes without</p><div class="bar a" style="width:264px;background:rgba(255,255,255,.35);animation-delay:3.6s"><b>−3.4</b></div></div>
+  <p class="small a" style="animation:fade .8s 5.5s both;margin-top:40px">Fall in contamination · Spokane County cart tagging study (2020)</p>
+</div>
+<div id="p2">
+  <div class="card">
+    <h2>California SB 1383</h2>
+    <div class="tick" style="animation-delay:13.4s"><i>✓</i>Inspect every route, every year</div>
+    <div class="tick" style="animation-delay:14.9s"><i>✓</i>Notify the household</div>
+    <div class="tick" style="animation-delay:16.4s"><i>✓</i>Keep the records</div>
+  </div>
+  <div class="tags">
+    <div class="t" style="left:0;top:40px;transform:rotate(-6deg);animation-delay:17.6s"><p>Oops!</p><s></s><s></s><s style="width:60%"></s></div>
+    <div class="t" style="left:40px;top:20px;animation-delay:18s"><p>Oops!</p><s></s><s></s><s style="width:70%"></s></div>
+  </div>
+  <p id="by">Today: by eye, on paper, one cart at a time.</p>
+</div>
+</body></html>

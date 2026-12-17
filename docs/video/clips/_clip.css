@@ -1,0 +1,14 @@
+@font-face{font-family:"Public Sans";font-weight:100 900;src:url("../../../app/static/vendor/public-sans-latin-wght.woff2") format("woff2")}
+:root{--lid:#1f5fae;--deep:#163f73;--tag:#ffd400;--hazard:#d3271c;--ink:#141414;--paper:#fff}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{background:var(--lid);color:#fff;font-family:"Public Sans",system-ui,sans-serif;position:relative}
+.a{animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+@keyframes up{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes out{from{opacity:1}to{opacity:0}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes growy{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes inr{from{opacity:0;transform:translateX(300px)}to{opacity:1;transform:none}}
+.small{font-size:26px;opacity:.75;font-weight:500}
+.tag{background:var(--tag);color:var(--ink);padding:0 .25em}
