@@ -11,7 +11,7 @@ The opening image (a cart, a paper tag) comes back at the end. That return is wh
 
 ## Who makes what: animation or your footage
 
-| Time | Scene | 🎬 Animation (Remotion, made for you) | 🎥 You film / 📱 you screen-record |
+| Time | Scene | 🎬 Animation (low-poly street, made for you) | 🎥 You film / 📱 you screen-record |
 |---|---|---|---|
 | 0:00–0:15 | 1 Picture this | — | 🎥 **the cart:** hand lifts the lid, the three items, a hand writing the paper tag |
 | 0:15–0:38 | 2 Why it matters | 🎬 **`S2-WhyItMatters`** (23 s): "1 in 5", the bag and battery, the Spokane bars, SB 1383's three duties, the paper tags | — |
@@ -24,7 +24,7 @@ The opening image (a cart, a paper tag) comes back at the end. That return is wh
 | 2:28–2:38 | 7 Back to the cart | — | 🎥 **the same cart:** lid closing, the printed notice on the handle |
 | 2:38–2:45 | 7 End card | 🎬 **`S7-EndCard`** (7 s): CurbSight, the live link, GitHub | — |
 
-**Your footage: about 1:30 in total; animation: about 1:15.** The animations are silent: your voiceover and the music go on top in Clipchamp. They're in `C:\Users\ronia\Videos\curbsight-remotion\out\final\`.
+**Your footage: about 1:30 in total; animation: about 1:15.** The animations are silent: your voiceover and the music go on top in Clipchamp. They're in `C:\Users\ronia\Videos\curbsight-film\out\`.
 
 ---
 
@@ -53,15 +53,15 @@ The opening image (a cart, a paper tag) comes back at the end. That return is wh
 
 | On screen | Voiceover |
 |---|---|
-| Big text: "About 1 in 5 things in a recycling cart doesn't belong." Quick cuts: a tangled bag; a battery with a spark. | "About one in five things in a recycling cart doesn't belong. Plastic bags jam the sorting machines. Batteries start fires in trucks." |
-| Two bars: tagged routes −12.9 points, routes without tags −3.4 (Spokane County study). | "And tagging works. In Spokane, routes with tags that named the actual items cut contamination by 12.9 points, against 3.4 on routes without them." |
-| "California SB 1383": three ticks: inspect every route · notify the household · keep the records. Then a stack of paper tags. | "In California, it's now the law: inspect every route, tell the household, keep the records. But it's still done by eye, on paper, one cart at a time." |
+| "About 1 in 5 things in a recycling cart doesn't belong": five items land on tiles, the bag's tile jumps up yellow. "Bags jam.": a bag wraps the sorting rollers. "Batteries burn.": a truck on fire. | "About one in five things in a recycling cart doesn't belong. Plastic bags jam the sorting machines. Batteries start fires in trucks." |
+| Two equal towers sink: with tags −12.9 points, no tags −3.4 (Spokane study, 2020). | "And tagging works. In Spokane, routes with tags that named the actual items cut contamination by 12.9 points, against 3.4 on routes without them." |
+| "California SB 1383": a truck passes three duties: inspect every route · tell the household · keep the records. Then the inspector walks the street, cart by cart. | "In California, it's now the law: inspect every route, tell the household, keep the records. But it's still done by eye, on paper, one cart at a time." |
 
 ### 3 · The idea · 0:38–0:46 · 🎬 animation `S3-TheIdea`
 
 | On screen | Voiceover |
 |---|---|
-| The word **CurbSight** appears; the paper tag from scene 1 turns into a phone. | "So I asked: what if the tag could write itself from one photo, with the city's rules instead of memory? That's CurbSight." |
+| A paper tag on a cart flips into a phone with the real app; the name **CurbSight** rises. | "So I asked: what if the tag could write itself from one photo, with the city's rules instead of memory? That's CurbSight." |
 
 ### 4 · At the cart · 0:46–1:40 · 🎥📱💻 you record (the city switch at 1:29 is 🎬 `S4-CitySwitch`)
 
@@ -90,14 +90,14 @@ https://curbsight.onrender.com/dashboard, browser zoom 125%.
 
 | On screen | Voiceover |
 |---|---|
-| Bars grow: 0.02 → 0.63 → 0.78, "Finding plastic bags in real bin footage it never trained on (mAP50)". | "The hardest part was the model. My first one scored 0.02 on real bin footage: it had learned plastic bags on grass, not in bins. Training on real bin footage took it to 0.63; a larger model to 0.78." |
+| Towers stack up: 0.02 → 0.63 → 0.78, "Finding plastic bags in real bin footage it never trained on (mAP50)". | "The hardest part was the model. My first one scored 0.02 on real bin footage: it had learned plastic bags on grass, not in bins. Training on real bin footage took it to 0.63; a larger model to 0.78." |
 | Text: "Weak on phone photos so far → a person confirms every notice." Then "$0 · open-source models · free GPU · free hosting". | "It's still weak on phone photos, and I'd rather say so. That's exactly why a person confirms every notice. All of it is open source, built for zero dollars." |
 
 ### 7 · Back to the cart · 2:28–2:45 · 🎥 you film, then 🎬 `S7-EndCard`
 
 | On screen | Voiceover |
 |---|---|
-| The same cart from scene 1, the lid closing; the printed notice hangs on the handle. Then the end card: **CurbSight**, the live link and the GitHub link. | "Back to that cart. Same three items. But now the tag names exactly what's wrong, in the resident's language, and the city can check whether it works. Tags that name the item work. CurbSight makes writing them take one photo." |
+| The same cart from scene 1, the lid closing; the printed notice hangs on the handle. Then the end card, the street at dusk with a tag on every cart: **CurbSight**, the live link and the GitHub link. | "Back to that cart. Same three items. But now the tag names exactly what's wrong, in the resident's language, and the city can check whether it works. Tags that name the item work. CurbSight makes writing them take one photo." |
 
 ---
 
@@ -124,14 +124,25 @@ CurbSight · SB 1383 · YOLO11s · YOLOE · mAP50 · Boise · San Francisco · E
 
 ## Clips and graphics
 
-The animations are made with **Remotion** (videos written as React code). The finished MP4s, 1920×1080 at 30 fps and silent, are in `C:\Users\ronia\Videos\curbsight-remotion\out\final\`: `S2-WhyItMatters` (23 s), `S3-TheIdea` (8 s), `S4-CitySwitch` (11 s), `S6-HonestPart` (25 s), `S7-EndCard` (7 s). The city switch uses the app's real screens.
+The animations are one low-poly toy street, built in **three.js** and rendered with **lemo-opuscar**. The finished MP4s (1920×1080, 30 fps, silent) are in `C:\Users\ronia\Videos\curbsight-film\out\`: `S2-WhyItMatters` (23 s), `S3-TheIdea` (8 s), `S4-CitySwitch` (11 s), `S6-HonestPart` (25 s), `S7-EndCard` (7 s). The phones show the app's real screens.
 
-Their source is in [`remotion/src/`](remotion/src/) (one file per scene, plus `kit.tsx` for the shared look: lid blue, hi-vis yellow, Public Sans, spring motion, and a safety-tape wipe between beats). To change a word or a timing and re-render one scene:
+Keep the photo credit in S4 visible ("Photo: TACO dataset…"): the licence asks for it.
 
-```powershell
-cd C:\Users\ronia\Videos\curbsight-remotion
-npx remotion studio src/index.ts                                   # preview in the browser, scrub the timeline
-npx remotion render src/index.ts S4-CitySwitch out/final/S4-CitySwitch.mp4 --crf=16
+**When things happen, so your voice can land on them** (seconds into each clip):
+
+| Clip | Beats |
+|---|---|
+| S2 | 0.2 "1 in 5" · 2.2 the bag's tile jumps up · 4.5 bags jam · 6.6 batteries burn · 8.7 Spokane · 11.8 reads −12.9 · 13.3 reads −3.4 · 15.6 SB 1383 · 20.0 "By eye. On paper. One cart at a time." |
+| S3 | 1.4 the tag starts to flip · 3.0 "CurbSight" |
+| S4 | 1.0 "Same photo." · 4.6 Boise: 2 wrong items · 6.6 San Francisco: nothing wrong |
+| S6 | 3.1 0.02 · 8.9 0.63 · 10.6 0.78 · 14.0 weak on phone photos · 17.1 a person confirms · 20.4 $0 |
+| S7 | 0.3 the name · 0.9 "Tags that name the item work." · 1.9 links |
+
+The source is in [`island/`](island/) (one file per scene; `props.js` is the houses, carts, truck and inspector; `kit.js` the camera, light and type). To change a word or a time, edit the scene in `C:\Users\ronia\Videos\curbsight-film\` and render it again in Git Bash:
+
+```bash
+cd /c/Users/ronia/Videos/curbsight-film
+bash build.sh s4 S4-CitySwitch
 ```
 
-Timings are in frames (30 a second): `at={45}` means 1.5 s into the scene. If you change the voiceover's pace, stretch a scene in Clipchamp or change its `durationInFrames` in `Root.tsx`. The first, plainer clips (`clips/`, `render_clips.py`) are replaced by these. [`brief-for-other-tools.md`](brief-for-other-tools.md) has the colours, the font and the only numbers allowed.
+Credits are in [`island/CREDITS.md`](island/CREDITS.md). Older versions, kept as a fallback: [`remotion/`](remotion/) (MP4s in `C:\Users\ronia\Videos\curbsight-remotion\out\final\`) and the first HTML clips (`clips/`). [`brief-for-other-tools.md`](brief-for-other-tools.md) has the colours, the font and the only numbers allowed.
