@@ -9,6 +9,23 @@ An inspector at a cart has to judge every item from memory, by each city's rules
 
 The opening image (a cart, a paper tag) comes back at the end. That return is what makes it feel like a story.
 
+## Who makes what: animation or your footage
+
+| Time | Scene | 🎬 Animation (Remotion, made for you) | 🎥 You film / 📱 you screen-record |
+|---|---|---|---|
+| 0:00–0:15 | 1 Picture this | — | 🎥 **the cart:** hand lifts the lid, the three items, a hand writing the paper tag |
+| 0:15–0:38 | 2 Why it matters | 🎬 **`S2-WhyItMatters`** (23 s): "1 in 5", the bag and battery, the Spokane bars, SB 1383's three duties, the paper tags | — |
+| 0:38–0:46 | 3 The idea | 🎬 **`S3-TheIdea`** (8 s): the paper tag turns into a phone, "CurbSight" | — |
+| 0:46–1:13 | 4 At the cart | — | 🎥 hand taking the photo · 📱 **phone screen:** result, Remove, Add an item, Confirm, Notice |
+| 1:13–1:29 | 4 Notice, resident | — | 📱 notice on the phone · 💻 **laptop screen:** the resident's page, tap Español |
+| 1:29–1:40 | 4 City switch | 🎬 **`S4-CitySwitch`** (11 s): the real Boise and San Francisco screens side by side | — |
+| 1:40–2:03 | 5 Did it work? | — | 💻 **laptop screen:** dashboard, simulated box, week slider, "Did the tags work?", CSV |
+| 2:03–2:28 | 6 The honest part | 🎬 **`S6-HonestPart`** (25 s): 0.02 → 0.63 → 0.78, "a person confirms", $0 | — |
+| 2:28–2:38 | 7 Back to the cart | — | 🎥 **the same cart:** lid closing, the printed notice on the handle |
+| 2:38–2:45 | 7 End card | 🎬 **`S7-EndCard`** (7 s): CurbSight, the live link, GitHub | — |
+
+**Your footage: about 1:30 in total; animation: about 1:15.** The animations are silent: your voiceover and the music go on top in Clipchamp. They're in `C:\Users\ronia\Videos\curbsight-remotion\out\final\`.
+
 ---
 
 ## Rules for every shot
@@ -26,13 +43,13 @@ The opening image (a cart, a paper tag) comes back at the end. That return is wh
 
 ## The script
 
-### 1 · Picture this · 0:00–0:15
+### 1 · Picture this · 0:00–0:15 · 🎥 you film
 
 | On screen | Voiceover |
 |---|---|
 | Close-up: a hand lifts the lid of a blue recycling cart. Inside: a plastic bag, a glass jar, a battery. Then a hand writes on a paper tag (print page 4 of `docs/time-study/sheets.html`). *Hook clip if made: the cart and items, animated.* | "Picture an inspector on a recycling route. They lift a lid: a plastic bag, a glass jar, a battery. Which of these is wrong *in this city*? They decide from memory, write it on a paper tag, and move on." |
 
-### 2 · Why it matters · 0:15–0:38
+### 2 · Why it matters · 0:15–0:38 · 🎬 animation `S2-WhyItMatters`
 
 | On screen | Voiceover |
 |---|---|
@@ -40,13 +57,13 @@ The opening image (a cart, a paper tag) comes back at the end. That return is wh
 | Two bars: tagged routes −12.9 points, routes without tags −3.4 (Spokane County study). | "And tagging works. In Spokane, routes with tags that named the actual items cut contamination by 12.9 points, against 3.4 on routes without them." |
 | "California SB 1383": three ticks: inspect every route · notify the household · keep the records. Then a stack of paper tags. | "In California, it's now the law: inspect every route, tell the household, keep the records. But it's still done by eye, on paper, one cart at a time." |
 
-### 3 · The idea · 0:38–0:46
+### 3 · The idea · 0:38–0:46 · 🎬 animation `S3-TheIdea`
 
 | On screen | Voiceover |
 |---|---|
 | The word **CurbSight** appears; the paper tag from scene 1 turns into a phone. | "So I asked: what if the tag could write itself from one photo, with the city's rules instead of memory? That's CurbSight." |
 
-### 4 · At the cart · 0:46–1:40 (real recordings)
+### 4 · At the cart · 0:46–1:40 · 🎥📱💻 you record (the city switch at 1:29 is 🎬 `S4-CitySwitch`)
 
 Use the **live link**, recycling cart, Boise. Open it **a minute before** you record (the free server sleeps and takes about a minute to wake). A photo then takes about 7–8 s: cut the wait to 1 s in the edit.
 
@@ -59,7 +76,7 @@ Use the **live link**, recycling cart, Boise. Open it **a minute before** you re
 | 1:20–1:29 | **Laptop recording** of the resident's page (from the notice's QR code), tapping **Español**. | "The resident scans the code and reads it on their phone, in their own language." |
 | 1:29–1:40 | **City switch** (a clip, or the screenshots `02-result-boise.png` and `08-result-san-francisco.png` side by side): the same photo of two jars. | "And every city is different. Same photo, two glass jars: in Boise, both are wrong; in San Francisco, both are fine. Each city is just one plain rules file." |
 
-### 5 · Did it work? · 1:40–2:03 (laptop recording)
+### 5 · Did it work? · 1:40–2:03 · 💻 you screen-record
 
 https://curbsight.onrender.com/dashboard, browser zoom 125%.
 
@@ -69,14 +86,14 @@ https://curbsight.onrender.com/dashboard, browser zoom 125%.
 | 1:48–1:58 | **Did the tags work?**: hold on the chart (the estimate, its range, zero on the axis). It reads −10.0 points, 95% range −16.5 to −3.8 (checked 2026-12-18). The simulation was built to have an effect, so this shows the method, not a real result. | "So a city can ask: did the tags work? Tagged routes against routes left alone: about ten points here, with an honest range." |
 | 1:58–2:03 | **SB 1383 records** → click the CSV download. | "And the records the law asks for are one click." *(cut first)* |
 
-### 6 · The honest part · 2:03–2:28
+### 6 · The honest part · 2:03–2:28 · 🎬 animation `S6-HonestPart`
 
 | On screen | Voiceover |
 |---|---|
 | Bars grow: 0.02 → 0.63 → 0.78, "Finding plastic bags in real bin footage it never trained on (mAP50)". | "The hardest part was the model. My first one scored 0.02 on real bin footage: it had learned plastic bags on grass, not in bins. Training on real bin footage took it to 0.63; a larger model to 0.78." |
 | Text: "Weak on phone photos so far → a person confirms every notice." Then "$0 · open-source models · free GPU · free hosting". | "It's still weak on phone photos, and I'd rather say so. That's exactly why a person confirms every notice. All of it is open source, built for zero dollars." |
 
-### 7 · Back to the cart · 2:28–2:45
+### 7 · Back to the cart · 2:28–2:45 · 🎥 you film, then 🎬 `S7-EndCard`
 
 | On screen | Voiceover |
 |---|---|
@@ -107,4 +124,14 @@ CurbSight · SB 1383 · YOLO11s · YOLOE · mAP50 · Boise · San Francisco · E
 
 ## Clips and graphics
 
-The first round of animated clips (in [`clips/`](clips/), rendered by `render_clips.py` into `C:\Users\ronia\Videos\curbsight-clips\`) was too plain and will be remade with better tools. Each scene above says what its graphic must show; [`brief-for-other-tools.md`](brief-for-other-tools.md) has the colours, the font, and the only numbers allowed.
+The animations are made with **Remotion** (videos written as React code). The finished MP4s, 1920×1080 at 30 fps and silent, are in `C:\Users\ronia\Videos\curbsight-remotion\out\final\`: `S2-WhyItMatters` (23 s), `S3-TheIdea` (8 s), `S4-CitySwitch` (11 s), `S6-HonestPart` (25 s), `S7-EndCard` (7 s). The city switch uses the app's real screens.
+
+Their source is in [`remotion/src/`](remotion/src/) (one file per scene, plus `kit.tsx` for the shared look: lid blue, hi-vis yellow, Public Sans, spring motion, and a safety-tape wipe between beats). To change a word or a timing and re-render one scene:
+
+```powershell
+cd C:\Users\ronia\Videos\curbsight-remotion
+npx remotion studio src/index.ts                                   # preview in the browser, scrub the timeline
+npx remotion render src/index.ts S4-CitySwitch out/final/S4-CitySwitch.mp4 --crf=16
+```
+
+Timings are in frames (30 a second): `at={45}` means 1.5 s into the scene. If you change the voiceover's pace, stretch a scene in Clipchamp or change its `durationInFrames` in `Root.tsx`. The first, plainer clips (`clips/`, `render_clips.py`) are replaced by these. [`brief-for-other-tools.md`](brief-for-other-tools.md) has the colours, the font and the only numbers allowed.

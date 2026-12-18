@@ -71,7 +71,7 @@ Curbside recycling carts typically carry 15–25% contamination (plastic film, f
 
 ## Built with (Devpost tags)
 
-python · fastapi · sqlite · sqlmodel · htmx · tailwindcss · jinja · leaflet · openstreetmap · yolo · ultralytics · onnx · onnxruntime · kaggle · docker · render · numpy · pillow · claude-code
+python · fastapi · sqlite · sqlmodel · htmx · tailwindcss · jinja · leaflet · openstreetmap · yolo · ultralytics · onnx · onnxruntime · kaggle · docker · render · numpy · pillow · remotion · claude-code
 
 ## AI tools used (required in the description)
 
