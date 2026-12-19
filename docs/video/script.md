@@ -3,31 +3,28 @@
 **Length:** 2:45 (hard limit 2:50) · **Voice:** first person ("I"), calm, like explaining it to a friend · **About 400 words**: read it aloud with a timer first; if it runs long, cut the lines marked *(cut first)*.
 **One video for both hackathons:** it names neither event. **Made by:** me, alone: a phone, a laptop, Clipchamp. **I play the inspector** (scenes 1, 4 and 7).
 
-## 🎥 FILM THIS: 7 shots of you at a bin
+## 🎥 FILM THIS: 5 shots of you at a bin, and some photos
 
-**This is all you film.** The phone screen, the laptop screen and the animations are already made. You don't talk while filming; your voice is recorded later.
+**This is all you film.** The phone screen, the laptop screen, the paper tag, the notice and the other animations are already made. You don't talk while filming; your voice is recorded later.
 
-**Bring:** a bin with a lid · a plastic bag, a glass jar, an old phone or dead remote (never a swollen battery) · a few clean cans and bottles · the printed `paper-tag.pdf` and `notice.pdf` · a pen · tape.
-**Before you start:** put the cans and bottles in the bin, then the bag, jar and old phone on top. Close the lid.
+**Bring:** a bin with a lid · a white plastic bag, 1–2 glass jars, an old phone or dead remote (never a swollen battery) · a few clean cans and bottles. Nothing to print.
+**Before you start:** put the cans and bottles in the bin, then the bag, jars and old phone on top, spread out. Close the lid.
 **Phone:** sideways, always. Start recording 2 seconds before you move, stop 2 seconds after. Do each shot twice.
 
 ### Part A: phone on a chair or wall, 2–3 m away, whole bin in view. Don't move it.
 
 - [ ] **Shot 1. Arrive.** You walk in from the side and stop at the bin.
 - [ ] **Shot 2. Open.** You open the lid, look inside, and frown a little.
-- [ ] **Shot 7. Leave.** Close the lid and tape the notice on first. Then record: you pat the bin, turn, and walk away.
+- [ ] **Shot 5. Leave.** You close the lid, pat the bin, turn, and walk away.
 
-### Part B: phone closer. Take the notice off again.
+### Part B: phone closer, lid open.
 
-- [ ] **Shot 5. Pretend to take a photo.** Phone filming from the side. You hold something phone-shaped over the open bin for 3 seconds. (The video then cuts to the app recording.)
+- [ ] **Shot 4. Pretend to take a photo.** Phone filming from the side. You hold something phone-shaped over the open bin for 3 seconds.
 - [ ] **Shot 3. The items.** Hold your phone above the open bin, pointing down. Keep still for 5 seconds.
-- [ ] **Shot 4. The paper tag.** Film your hands: write on the paper tag and tick "Plastic bags & film", "Batteries" and "Glass".
-- [ ] **Shot 6. The notice.** Film the bin close: you close the lid, tape the notice on, and take your hands away. Keep still for 2 seconds.
+- [ ] **📷 5–6 normal photos** of the open bin, straight from above, the items filling the picture. Move the items a little between photos. The best one goes through the app and replaces the sample photo.
 
 **Don't show:** other people, house numbers, number plates, street signs. Your own face is fine.
 **Before you leave:** watch the clips once. Sharp? Bright enough? Sideways?
-
-The shot numbers are their order in the video: 1–4 at the start, 5 at 0:46, 6–7 at the end.
 
 ---
 
@@ -41,18 +38,20 @@ The opening image (a cart, a paper tag) comes back at the end. That return is wh
 
 | Time | Scene | Clip |
 |---|---|---|
-| 0:00–0:15 | 1 Picture this | 🎥 **your shots 1–4** |
+| 0:00–0:10 | 1 Picture this | 🎥 **your shots 1–3** |
+| 0:10–0:15 | 1 The paper tag | ✅ `S1-PaperTag` (5 s) |
 | 0:15–0:38 | 2 Why it matters | ✅ `S2-WhyItMatters` (23 s) |
 | 0:38–0:46 | 3 The idea | ✅ `S3-TheIdea` (8 s) |
-| 0:46–1:20 | 4 At the cart | 🎥 **your shot 5** over the first 2 s, then ✅ `S4-Inspect` (34 s in all): the real app on a sample photo |
+| 0:46–1:20 | 4 At the cart | 🎥 **your shot 4** over the first 2 s, then ✅ `S4-Inspect` (34 s in all): the real app on a sample photo |
 | 1:20–1:29 | 4 The resident | ✅ `S4-Resident` (9 s) |
 | 1:29–1:40 | 4 City switch | ✅ `S4-CitySwitch` (11 s) |
 | 1:40–2:03 | 5 Did it work? | ✅ `S5-Dashboard` (23 s): the real dashboard, simulated data |
 | 2:03–2:28 | 6 The honest part | ✅ `S6-HonestPart` (25 s) |
-| 2:28–2:38 | 7 Back to the cart | 🎥 **your shots 6–7** |
+| 2:28–2:33 | 7 Back to the cart | ✅ `S7-Notice` (5 s) |
+| 2:33–2:38 | 7 Leave | 🎥 **your shot 5** |
 | 2:38–2:45 | 7 End card | ✅ `S7-EndCard` (7 s) |
 
-The ✅ clips are silent and in `C:\Users\ronia\Videos\curbsight-film\out\`. **Your shots fill about 27 seconds.**
+The ✅ clips are silent and in `C:\Users\ronia\Videos\curbsight-film\out\`. **Your shots fill about 17 seconds.**
 
 ---
 
@@ -70,11 +69,11 @@ The ✅ clips are silent and in `C:\Users\ronia\Videos\curbsight-film\out\`. **Y
 
 ## The script
 
-### 1 · Picture this · 0:00–0:15 · 🎥 your shots 1–4
+### 1 · Picture this · 0:00–0:15 · 🎥 your shots 1–3, then ✅ `S1-PaperTag`
 
 | On screen | Voiceover |
 |---|---|
-| Your shots 1–4: you walk up, open the lid, the items inside, writing the paper tag. | "Picture an inspector on a recycling route. They lift a lid: a plastic bag, a glass jar, a battery. Which of these is wrong *in this city*? They decide from memory, write it on a paper tag, and move on." |
+| Your shots 1–3: you walk up, open the lid, the items inside. Then the animation: a hand ticks three items on the paper tag. | "Picture an inspector on a recycling route. They lift a lid: a plastic bag, a glass jar, a battery. Which of these is wrong *in this city*? They decide from memory, write it on a paper tag, and move on." |
 
 ### 2 · Why it matters · 0:15–0:38 · ✅ `S2-WhyItMatters`
 
@@ -90,13 +89,13 @@ The ✅ clips are silent and in `C:\Users\ronia\Videos\curbsight-film\out\`. **Y
 |---|---|
 | A paper tag on a cart flips into a phone with the real app; the name **CurbSight** rises. | "So I asked: what if the tag could write itself from one photo, with the city's rules instead of memory? That's CurbSight." |
 
-### 4 · At the cart · 0:46–1:40 · 🎥 your shot 5, then ✅ `S4-Inspect`, `S4-Resident`, `S4-CitySwitch`
+### 4 · At the cart · 0:46–1:40 · 🎥 your shot 4, then ✅ `S4-Inspect`, `S4-Resident`, `S4-CitySwitch`
 
 The app clips are recorded from the real app by [`record_app.py`](record_app.py): nothing on the screens is edited. The photo is a sample (TACO, credited on screen), from a photo session the model never trained on. It finds the bag (92%) and really does miss the jars. Two things are staged: the wait is held at 1.3 s, and the phone frame with its captions is added.
 
 | Time | On screen | Voiceover |
 |---|---|---|
-| 0:46–0:52 | Your shot 5 (2 s), then the app: Take photo, the result. | "Here's the same inspector with CurbSight. Open the lid, take one photo." |
+| 0:46–0:52 | Your shot 4 (2 s), then the app: Take photo, the result. | "Here's the same inspector with CurbSight. Open the lid, take one photo." |
 | 0:52–1:04 | The bag in its numbered box, then the city's message. | "Two detectors find the items; the city's own rules decide which are wrong, and what to do instead." |
 | 1:04–1:13 | Add an item → Glass bottles & jars. "1 wrong item" becomes "2 wrong items". | "The model isn't perfect: here, it missed the jars. So the inspector stays in charge, and adds them." |
 | 1:13–1:20 | Confirm → the notice. | "Confirm, and the notice is ready: the photo, each wrong item, the city's own fix." |
@@ -118,11 +117,11 @@ The app clips are recorded from the real app by [`record_app.py`](record_app.py)
 | Towers stack up: 0.02 → 0.63 → 0.78, "Finding plastic bags in real bin footage it never trained on (mAP50)". | "The hardest part was the model. My first one scored 0.02 on real bin footage: it had learned plastic bags on grass, not in bins. Training on real bin footage took it to 0.63; a larger model to 0.78." |
 | Text: "Weak on phone photos so far → a person confirms every notice." Then "$0 · open-source models · free GPU · free hosting". | "It's still weak on phone photos, and I'd rather say so. That's exactly why a person confirms every notice. All of it is open source, built for zero dollars." |
 
-### 7 · Back to the cart · 2:28–2:45 · 🎥 your shots 6–7, then ✅ `S7-EndCard`
+### 7 · Back to the cart · 2:28–2:45 · ✅ `S7-Notice`, 🎥 your shot 5, then ✅ `S7-EndCard`
 
 | On screen | Voiceover |
 |---|---|
-| Shots 6–7: you close the lid, the notice on it, and you walk away. Then the end card, the street at dusk with a tag on every cart: **CurbSight**, the live link and the GitHub link. | "Back to that cart. But now the tag names exactly what's wrong, in the resident's language, and the city can check whether it works. Tags that name the item work. CurbSight makes writing them take one photo." |
+| The animation: the lid closes, the notice goes on the cart. Your shot 5: you close the lid and walk away. Then the end card, the street at dusk with a tag on every cart: **CurbSight**, the live link and the GitHub link. | "Back to that cart. But now the tag names exactly what's wrong, in the resident's language, and the city can check whether it works. Tags that name the item work. CurbSight makes writing them take one photo." |
 
 ---
 
