@@ -1,7 +1,7 @@
 # CurbSight demo video: the script, told as a story
 
 **Length:** 2:45 (hard limit 2:50) · **Voice:** first person ("I"), calm, like explaining it to a friend · **About 400 words**: read it aloud with a timer first; if it runs long, cut the lines marked *(cut first)*.
-**One video for both hackathons:** it names neither event. **Made by:** me, alone: a phone, a laptop, Clipchamp.
+**One video for both hackathons:** it names neither event. **Made by:** me, alone: a phone, a laptop, Clipchamp. **I play the inspector** (scenes 1, 4 and 7).
 
 ## The story in one breath
 
@@ -9,28 +9,44 @@ An inspector at a cart has to judge every item from memory, by each city's rules
 
 The opening image (a cart, a paper tag) comes back at the end. That return is what makes it feel like a story.
 
-## Who makes what: animation or your footage
+## Who makes what: what's ready, and what you film
 
-| Time | Scene | 🎬 Animation (low-poly street, made for you) | 🎥 You film / 📱 you screen-record |
+| Time | Scene | Clip |
+|---|---|---|
+| 0:00–0:15 | 1 Picture this | 🎥 **you, shots 1–4** below |
+| 0:15–0:38 | 2 Why it matters | ✅ `S2-WhyItMatters` (23 s) |
+| 0:38–0:46 | 3 The idea | ✅ `S3-TheIdea` (8 s) |
+| 0:46–1:20 | 4 At the cart | 🎥 **you, shot 5** over the first 2 s, then ✅ `S4-Inspect` (34 s in all): the real app on a sample photo |
+| 1:20–1:29 | 4 The resident | ✅ `S4-Resident` (9 s) |
+| 1:29–1:40 | 4 City switch | ✅ `S4-CitySwitch` (11 s) |
+| 1:40–2:03 | 5 Did it work? | ✅ `S5-Dashboard` (23 s): the real dashboard, simulated data |
+| 2:03–2:28 | 6 The honest part | ✅ `S6-HonestPart` (25 s) |
+| 2:28–2:38 | 7 Back to the cart | 🎥 **you, shots 6–7** below |
+| 2:38–2:45 | 7 End card | ✅ `S7-EndCard` (7 s) |
+
+The ✅ clips are silent and in `C:\Users\ronia\Videos\curbsight-film\out\`. **You film about 27 seconds.**
+
+## Your shots: you are the inspector
+
+Phone sideways, on anything steady (a chair, a box, a wall), about hip height, 2–3 m from the bin. Press record, walk in, act, walk out, trim later. Do each shot twice. Daylight, sun behind the phone. Same clothes in every shot; a cap or a hi-vis vest helps but isn't needed.
+
+| # | Keep | Phone | You do |
 |---|---|---|---|
-| 0:00–0:15 | 1 Picture this | — | 🎥 **the cart:** hand lifts the lid, the three items, a hand writing the paper tag |
-| 0:15–0:38 | 2 Why it matters | 🎬 **`S2-WhyItMatters`** (23 s): "1 in 5", the bag and battery, the Spokane bars, SB 1383's three duties, the paper tags | — |
-| 0:38–0:46 | 3 The idea | 🎬 **`S3-TheIdea`** (8 s): the paper tag turns into a phone, "CurbSight" | — |
-| 0:46–1:13 | 4 At the cart | — | 🎥 hand taking the photo · 📱 **phone screen:** result, Remove, Add an item, Confirm, Notice |
-| 1:13–1:29 | 4 Notice, resident | — | 📱 notice on the phone · 💻 **laptop screen:** the resident's page, tap Español |
-| 1:29–1:40 | 4 City switch | 🎬 **`S4-CitySwitch`** (11 s): the real Boise and San Francisco screens side by side | — |
-| 1:40–2:03 | 5 Did it work? | — | 💻 **laptop screen:** dashboard, simulated box, week slider, "Did the tags work?", CSV |
-| 2:03–2:28 | 6 The honest part | 🎬 **`S6-HonestPart`** (25 s): 0.02 → 0.63 → 0.78, "a person confirms", $0 | — |
-| 2:28–2:38 | 7 Back to the cart | — | 🎥 **the same cart:** lid closing, the printed notice on the handle |
-| 2:38–2:45 | 7 End card | 🎬 **`S7-EndCard`** (7 s): CurbSight, the live link, GitHub | — |
+| 1 | 3 s | steady, wide: the whole bin, empty space on one side | Walk in from the side, stop at the bin. |
+| 2 | 3 s | steady, same place or closer | Open the lid, look in, frown a little. Don't look at the phone. |
+| 3 | 4 s | held above the open bin, pointing down | The bag, the jar, the battery or old phone on top of cans and bottles. |
+| 4 | 5 s | close on your hands | Write on the paper tag (`print\paper-tag.pdf`), tick two boxes. |
+| 5 | 2 s | steady, from the side | Hold a second phone (or anything phone-shaped, like a dark wallet, edge-on to the camera) over the open bin, as if taking the photo. |
+| 6 | 5 s | close on the bin | Close the lid; stick the notice (`print\notice.pdf`) on it with tape. Hold one second on the notice. |
+| 7 | 5 s | steady, wide, the same spot as shot 1 | Give the bin a small pat or nod, turn, and walk away out of the frame. |
 
-**Your footage: about 1:30 in total; animation: about 1:15.** The animations are silent: your voiceover and the music go on top in Clipchamp. They're in `C:\Users\ronia\Videos\curbsight-film\out\`.
+Shot 7 matches shot 1 on purpose: you walk in, you walk out. No printer? Write the tag on yellow or white paper by hand, and in shot 6 show the notice on a phone screen instead.
 
 ---
 
 ## Rules for every shot
 
-- **No faces, house numbers, licence plates or street signs.** Film the cart from above, or from the side against a wall or fence.
+- **No one else's face, no house numbers, licence plates or street signs.** You can be in it. Film against a wall or fence.
 - **Only the numbers in this file**, worded as here (sources are in [`brief-for-other-tools.md`](brief-for-other-tools.md)).
 - **"Simulated" is visible** whenever dashboard numbers are on screen (the yellow box).
 - **The inspector decides.** Never show or say the app works without a person confirming.
@@ -47,7 +63,7 @@ The opening image (a cart, a paper tag) comes back at the end. That return is wh
 
 | On screen | Voiceover |
 |---|---|
-| Close-up: a hand lifts the lid of a blue recycling cart. Inside: a plastic bag, a glass jar, a battery. Then a hand writes on a paper tag (print page 4 of `docs/time-study/sheets.html`). *Hook clip if made: the cart and items, animated.* | "Picture an inspector on a recycling route. They lift a lid: a plastic bag, a glass jar, a battery. Which of these is wrong *in this city*? They decide from memory, write it on a paper tag, and move on." |
+| Close-up: a hand lifts the lid of a blue recycling cart. Inside: a plastic bag, a glass jar, a battery. Then a hand writes on a paper tag (print page 4 of `docs/time-study/sheets.html`). Shots 1–4. | "Picture an inspector on a recycling route. They lift a lid: a plastic bag, a glass jar, a battery. Which of these is wrong *in this city*? They decide from memory, write it on a paper tag, and move on." |
 
 ### 2 · Why it matters · 0:15–0:38 · 🎬 animation `S2-WhyItMatters`
 
@@ -63,22 +79,20 @@ The opening image (a cart, a paper tag) comes back at the end. That return is wh
 |---|---|
 | A paper tag on a cart flips into a phone with the real app; the name **CurbSight** rises. | "So I asked: what if the tag could write itself from one photo, with the city's rules instead of memory? That's CurbSight." |
 
-### 4 · At the cart · 0:46–1:40 · 🎥📱💻 you record (the city switch at 1:29 is 🎬 `S4-CitySwitch`)
+### 4 · At the cart · 0:46–1:40 · 🎥 your shot 5, then ✅ `S4-Inspect`, `S4-Resident`, `S4-CitySwitch`
 
-Use the **live link**, recycling cart, Boise. Open it **a minute before** you record (the free server sleeps and takes about a minute to wake). A photo then takes about 7–8 s: cut the wait to 1 s in the edit.
+The app clips are recorded from the real app by [`record_app.py`](record_app.py): nothing on the screens is edited. The photo is a sample (TACO, credited on screen), from a photo session the model never trained on. It finds the bag (92%) and really does miss the jars. Two things are staged: the wait is held at 1.3 s, and the phone frame with its captions is added.
 
 | Time | On screen | Voiceover |
 |---|---|---|
-| 0:46–0:52 | Phone propped up, filming your hand opening the lid and taking the photo. Or straight to the screen recording. | "Here's the same inspector with CurbSight. Open the lid, take one photo." |
-| 0:52–1:04 | **Phone screen recording:** the numbered boxes; scroll to the list with close-ups; zoom (in the edit) on one item's fix-it text. | "Two detectors find the items; the city's own rules decide which are wrong, and what to do instead." |
-| 1:04–1:13 | **Phone screen recording:** tap **Remove** on a wrong box, then **Add an item…** for something the camera missed. | "The model isn't perfect, so the inspector stays in charge. One tap removes a mistake; anything it missed can be added." |
-| 1:13–1:20 | **Phone screen recording:** **Confirm inspection** → **Notice**. | "Confirm, and the notice is ready: the photo, each wrong item numbered, the city's own fix." |
-| 1:20–1:29 | **Laptop recording** of the resident's page (from the notice's QR code), tapping **Español**. | "The resident scans the code and reads it on their phone, in their own language." |
+| 0:46–0:52 | Your shot 5 (2 s), then the app: Take photo, the result. | "Here's the same inspector with CurbSight. Open the lid, take one photo." |
+| 0:52–1:04 | The bag in its numbered box, then the city's message. | "Two detectors find the items; the city's own rules decide which are wrong, and what to do instead." |
+| 1:04–1:13 | Add an item → Glass bottles & jars. "1 wrong item" becomes "2 wrong items". | "The model isn't perfect: here, it missed the jars. So the inspector stays in charge, and adds them." |
+| 1:13–1:20 | Confirm → the notice. | "Confirm, and the notice is ready: the photo, each wrong item, the city's own fix." |
+| 1:20–1:29 | The resident's page, tapping Español. | "The resident scans the code and reads it on their phone, in their own language." |
 | 1:29–1:40 | **City switch** (a clip, or the screenshots `02-result-boise.png` and `08-result-san-francisco.png` side by side): the same photo of two jars. | "And every city is different. Same photo, two glass jars: in Boise, both are wrong; in San Francisco, both are fine. Each city is just one plain rules file." |
 
-### 5 · Did it work? · 1:40–2:03 · 💻 you screen-record
-
-https://curbsight.onrender.com/dashboard, browser zoom 125%.
+### 5 · Did it work? · 1:40–2:03 · ✅ `S5-Dashboard`
 
 | Time | On screen | Voiceover |
 |---|---|---|
@@ -97,18 +111,17 @@ https://curbsight.onrender.com/dashboard, browser zoom 125%.
 
 | On screen | Voiceover |
 |---|---|
-| The same cart from scene 1, the lid closing; the printed notice hangs on the handle. Then the end card, the street at dusk with a tag on every cart: **CurbSight**, the live link and the GitHub link. | "Back to that cart. Same three items. But now the tag names exactly what's wrong, in the resident's language, and the city can check whether it works. Tags that name the item work. CurbSight makes writing them take one photo." |
+| Shots 6–7: you close the lid, the notice on it, and you walk away. Then the end card, the street at dusk with a tag on every cart: **CurbSight**, the live link and the GitHub link. | "Back to that cart. But now the tag names exactly what's wrong, in the resident's language, and the city can check whether it works. Tags that name the item work. CurbSight makes writing them take one photo." |
 
 ---
 
-## Shooting it alone: the order
+## The order
 
-1. **Print** one notice (confirm an inspection on the live link → Notice → print) and one paper tag (`docs/time-study/sheets.html`, page 4).
-2. **Load a cart** with a plastic bag, a glass jar, a dead remote or old phone (never a swollen battery), plus clean cans and bottles.
-3. **Scenes 1 and 7 at the cart:** phone on a stand or a box, filming your hands: the lid opening, the items, writing the paper tag; later the lid closing with the notice on the handle.
-4. **Scene 4:** start the phone's screen recording, then do the inspection on the live link.
-5. **Scene 4 (resident) and scene 5 on the laptop:** Windows **Win+Alt+R** (Game Bar) or Clipchamp's screen recorder.
-6. **Voiceover last**, in a quiet room, phone close to your mouth, one scene at a time.
+1. Print `print\paper-tag.pdf` and `print\notice.pdf` (in `C:\Users\ronia\Videos\curbsight-film\`).
+2. Load the bin: a plastic bag, a glass jar, a dead remote or old phone (never a swollen battery), plus clean cans and bottles.
+3. Film shots 1, 2 and 7 without moving the phone, then 5, 3, 4 and 6.
+4. Record the voice in a quiet room, one scene at a time.
+5. Clipchamp: voice first, then the clips on top, then music and captions.
 
 ## Backup shots
 
