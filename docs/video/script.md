@@ -3,6 +3,34 @@
 **Length:** 2:45 (hard limit 2:50) · **Voice:** first person ("I"), calm, like explaining it to a friend · **About 400 words**: read it aloud with a timer first; if it runs long, cut the lines marked *(cut first)*.
 **One video for both hackathons:** it names neither event. **Made by:** me, alone: a phone, a laptop, Clipchamp. **I play the inspector** (scenes 1, 4 and 7).
 
+## 🎥 FILM THIS: 7 shots of you at a bin
+
+**This is all you film.** The phone screen, the laptop screen and the animations are already made. You don't talk while filming; your voice is recorded later.
+
+**Bring:** a bin with a lid · a plastic bag, a glass jar, an old phone or dead remote (never a swollen battery) · a few clean cans and bottles · the printed `paper-tag.pdf` and `notice.pdf` · a pen · tape.
+**Before you start:** put the cans and bottles in the bin, then the bag, jar and old phone on top. Close the lid.
+**Phone:** sideways, always. Start recording 2 seconds before you move, stop 2 seconds after. Do each shot twice.
+
+### Part A: phone on a chair or wall, 2–3 m away, whole bin in view. Don't move it.
+
+- [ ] **Shot 1. Arrive.** You walk in from the side and stop at the bin.
+- [ ] **Shot 2. Open.** You open the lid, look inside, and frown a little.
+- [ ] **Shot 7. Leave.** Close the lid and tape the notice on first. Then record: you pat the bin, turn, and walk away.
+
+### Part B: phone closer. Take the notice off again.
+
+- [ ] **Shot 5. Pretend to take a photo.** Phone filming from the side. You hold something phone-shaped over the open bin for 3 seconds. (The video then cuts to the app recording.)
+- [ ] **Shot 3. The items.** Hold your phone above the open bin, pointing down. Keep still for 5 seconds.
+- [ ] **Shot 4. The paper tag.** Film your hands: write on the paper tag and tick "Plastic bags & film", "Batteries" and "Glass".
+- [ ] **Shot 6. The notice.** Film the bin close: you close the lid, tape the notice on, and take your hands away. Keep still for 2 seconds.
+
+**Don't show:** other people, house numbers, number plates, street signs. Your own face is fine.
+**Before you leave:** watch the clips once. Sharp? Bright enough? Sideways?
+
+The shot numbers are their order in the video: 1–4 at the start, 5 at 0:46, 6–7 at the end.
+
+---
+
 ## The story in one breath
 
 An inspector at a cart has to judge every item from memory, by each city's rules, on paper → that work is proven to cut contamination and it's now the law, but it's slow → I asked: what if the tag wrote itself from one photo? → here it is, at the cart → the city sees whether it worked → the honest part: the model isn't perfect, so the person stays in charge → back to the same cart, and the tag now names exactly what's wrong.
@@ -13,34 +41,18 @@ The opening image (a cart, a paper tag) comes back at the end. That return is wh
 
 | Time | Scene | Clip |
 |---|---|---|
-| 0:00–0:15 | 1 Picture this | 🎥 **you, shots 1–4** below |
+| 0:00–0:15 | 1 Picture this | 🎥 **your shots 1–4** |
 | 0:15–0:38 | 2 Why it matters | ✅ `S2-WhyItMatters` (23 s) |
 | 0:38–0:46 | 3 The idea | ✅ `S3-TheIdea` (8 s) |
-| 0:46–1:20 | 4 At the cart | 🎥 **you, shot 5** over the first 2 s, then ✅ `S4-Inspect` (34 s in all): the real app on a sample photo |
+| 0:46–1:20 | 4 At the cart | 🎥 **your shot 5** over the first 2 s, then ✅ `S4-Inspect` (34 s in all): the real app on a sample photo |
 | 1:20–1:29 | 4 The resident | ✅ `S4-Resident` (9 s) |
 | 1:29–1:40 | 4 City switch | ✅ `S4-CitySwitch` (11 s) |
 | 1:40–2:03 | 5 Did it work? | ✅ `S5-Dashboard` (23 s): the real dashboard, simulated data |
 | 2:03–2:28 | 6 The honest part | ✅ `S6-HonestPart` (25 s) |
-| 2:28–2:38 | 7 Back to the cart | 🎥 **you, shots 6–7** below |
+| 2:28–2:38 | 7 Back to the cart | 🎥 **your shots 6–7** |
 | 2:38–2:45 | 7 End card | ✅ `S7-EndCard` (7 s) |
 
-The ✅ clips are silent and in `C:\Users\ronia\Videos\curbsight-film\out\`. **You film about 27 seconds.**
-
-## Your shots: you are the inspector
-
-Phone sideways, on anything steady (a chair, a box, a wall), about hip height, 2–3 m from the bin. Press record, walk in, act, walk out, trim later. Do each shot twice. Daylight, sun behind the phone. Same clothes in every shot; a cap or a hi-vis vest helps but isn't needed.
-
-| # | Keep | Phone | You do |
-|---|---|---|---|
-| 1 | 3 s | steady, wide: the whole bin, empty space on one side | Walk in from the side, stop at the bin. |
-| 2 | 3 s | steady, same place or closer | Open the lid, look in, frown a little. Don't look at the phone. |
-| 3 | 4 s | held above the open bin, pointing down | The bag, the jar, the battery or old phone on top of cans and bottles. |
-| 4 | 5 s | close on your hands | Write on the paper tag (`print\paper-tag.pdf`), tick two boxes. |
-| 5 | 2 s | steady, from the side | Hold a second phone (or anything phone-shaped, like a dark wallet, edge-on to the camera) over the open bin, as if taking the photo. |
-| 6 | 5 s | close on the bin | Close the lid; stick the notice (`print\notice.pdf`) on it with tape. Hold one second on the notice. |
-| 7 | 5 s | steady, wide, the same spot as shot 1 | Give the bin a small pat or nod, turn, and walk away out of the frame. |
-
-Shot 7 matches shot 1 on purpose: you walk in, you walk out. No printer? Write the tag on yellow or white paper by hand, and in shot 6 show the notice on a phone screen instead.
+The ✅ clips are silent and in `C:\Users\ronia\Videos\curbsight-film\out\`. **Your shots fill about 27 seconds.**
 
 ---
 
@@ -51,7 +63,6 @@ Shot 7 matches shot 1 on purpose: you walk in, you walk out. No printer? Write t
 - **"Simulated" is visible** whenever dashboard numbers are on screen (the yellow box).
 - **The inspector decides.** Never show or say the app works without a person confirming.
 - **The inspector in the story is "they"** (no name, no gender): it's a role, not a real person.
-- **Phone recordings** are portrait: put them in the middle of the 16:9 frame on a flat background, or in a phone frame. Do Not Disturb on.
 - **Captions** burned in; fix *CurbSight, SB 1383, YOLO, Boise, Español*.
 - **Music:** one track, upbeat but not loud; duck it under the voice. Small whoosh or pop on scene changes.
 
@@ -59,13 +70,13 @@ Shot 7 matches shot 1 on purpose: you walk in, you walk out. No printer? Write t
 
 ## The script
 
-### 1 · Picture this · 0:00–0:15 · 🎥 you film
+### 1 · Picture this · 0:00–0:15 · 🎥 your shots 1–4
 
 | On screen | Voiceover |
 |---|---|
-| Close-up: a hand lifts the lid of a blue recycling cart. Inside: a plastic bag, a glass jar, a battery. Then a hand writes on a paper tag (print page 4 of `docs/time-study/sheets.html`). Shots 1–4. | "Picture an inspector on a recycling route. They lift a lid: a plastic bag, a glass jar, a battery. Which of these is wrong *in this city*? They decide from memory, write it on a paper tag, and move on." |
+| Your shots 1–4: you walk up, open the lid, the items inside, writing the paper tag. | "Picture an inspector on a recycling route. They lift a lid: a plastic bag, a glass jar, a battery. Which of these is wrong *in this city*? They decide from memory, write it on a paper tag, and move on." |
 
-### 2 · Why it matters · 0:15–0:38 · 🎬 animation `S2-WhyItMatters`
+### 2 · Why it matters · 0:15–0:38 · ✅ `S2-WhyItMatters`
 
 | On screen | Voiceover |
 |---|---|
@@ -73,7 +84,7 @@ Shot 7 matches shot 1 on purpose: you walk in, you walk out. No printer? Write t
 | Two equal towers sink: with tags −12.9 points, no tags −3.4 (Spokane study, 2020). | "And tagging works. In Spokane, routes with tags that named the actual items cut contamination by 12.9 points, against 3.4 on routes without them." |
 | "California SB 1383": a truck passes three duties: inspect every route · tell the household · keep the records. Then the inspector walks the street, cart by cart. | "In California, it's now the law: inspect every route, tell the household, keep the records. But it's still done by eye, on paper, one cart at a time." |
 
-### 3 · The idea · 0:38–0:46 · 🎬 animation `S3-TheIdea`
+### 3 · The idea · 0:38–0:46 · ✅ `S3-TheIdea`
 
 | On screen | Voiceover |
 |---|---|
@@ -100,28 +111,20 @@ The app clips are recorded from the real app by [`record_app.py`](record_app.py)
 | 1:48–1:58 | **Did the tags work?**: hold on the chart (the estimate, its range, zero on the axis). It reads −10.0 points, 95% range −16.5 to −3.8 (checked 2026-12-18). The simulation was built to have an effect, so this shows the method, not a real result. | "So a city can ask: did the tags work? Tagged routes against routes left alone: about ten points here, with an honest range." |
 | 1:58–2:03 | **SB 1383 records** → click the CSV download. | "And the records the law asks for are one click." *(cut first)* |
 
-### 6 · The honest part · 2:03–2:28 · 🎬 animation `S6-HonestPart`
+### 6 · The honest part · 2:03–2:28 · ✅ `S6-HonestPart`
 
 | On screen | Voiceover |
 |---|---|
 | Towers stack up: 0.02 → 0.63 → 0.78, "Finding plastic bags in real bin footage it never trained on (mAP50)". | "The hardest part was the model. My first one scored 0.02 on real bin footage: it had learned plastic bags on grass, not in bins. Training on real bin footage took it to 0.63; a larger model to 0.78." |
 | Text: "Weak on phone photos so far → a person confirms every notice." Then "$0 · open-source models · free GPU · free hosting". | "It's still weak on phone photos, and I'd rather say so. That's exactly why a person confirms every notice. All of it is open source, built for zero dollars." |
 
-### 7 · Back to the cart · 2:28–2:45 · 🎥 you film, then 🎬 `S7-EndCard`
+### 7 · Back to the cart · 2:28–2:45 · 🎥 your shots 6–7, then ✅ `S7-EndCard`
 
 | On screen | Voiceover |
 |---|---|
 | Shots 6–7: you close the lid, the notice on it, and you walk away. Then the end card, the street at dusk with a tag on every cart: **CurbSight**, the live link and the GitHub link. | "Back to that cart. But now the tag names exactly what's wrong, in the resident's language, and the city can check whether it works. Tags that name the item work. CurbSight makes writing them take one photo." |
 
 ---
-
-## The order
-
-1. Print `print\paper-tag.pdf` and `print\notice.pdf` (in `C:\Users\ronia\Videos\curbsight-film\`).
-2. Load the bin: a plastic bag, a glass jar, a dead remote or old phone (never a swollen battery), plus clean cans and bottles.
-3. Film shots 1, 2 and 7 without moving the phone, then 5, 3, 4 and 6.
-4. Record the voice in a quiet room, one scene at a time.
-5. Clipchamp: voice first, then the clips on top, then music and captions.
 
 ## Backup shots
 
