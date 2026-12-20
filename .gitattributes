@@ -1,0 +1,3 @@
+# Third-party files are kept byte for byte: on Windows, core.autocrlf would otherwise
+# rewrite their line endings on checkout and change their published SHA-256 (M34).
+app/static/vendor/** -text
