@@ -73,21 +73,21 @@ The ✅ clips are silent and in `C:\Users\ronia\Videos\curbsight-film\out\`. **Y
 
 | On screen | Voiceover |
 |---|---|
-| Your shots 1–3: you walk up, open the lid, the items inside. Then the animation: a hand ticks three items on the paper tag. | "Picture an inspector on a recycling route. They lift a lid: a plastic bag, a glass jar, a battery. Which of these is wrong *in this city*? They decide from memory, write it on a paper tag, and move on." |
+| Your shots 1–3: you walk up, open the lid, the items inside. Then the animation: a hand ticks three items on the paper tag. | "Ever wondered who checks your recycling? An inspector lifts the lid, decides from memory what doesn't belong, scribbles it on a paper tag, and moves on. That's how it's done today. It's not good enough." |
 
 ### 2 · Why it matters · 0:15–0:38 · ✅ `S2-WhyItMatters`
 
 | On screen | Voiceover |
 |---|---|
-| "About 1 in 5 things in a recycling cart doesn't belong": five items land on tiles, the bag's tile jumps up yellow. "Bags jam.": a bag wraps the sorting rollers. "Batteries burn.": a truck on fire. | "About one in five things in a recycling cart doesn't belong. Plastic bags jam the sorting machines. Batteries start fires in trucks." |
-| Two equal towers sink: with tags −12.9 points, no tags −3.4 (Spokane study, 2020). | "And tagging works. In Spokane, routes with tags that named the actual items cut contamination by 12.9 points, against 3.4 on routes without them." |
-| "California SB 1383": a truck passes three duties: inspect every route · tell the household · keep the records. Then the inspector walks the street, cart by cart. | "In California, it's now the law: inspect every route, tell the household, keep the records. But it's still done by eye, on paper, one cart at a time." |
+| "About 1 in 5 things in a recycling cart doesn't belong": five items land on tiles, the bag's tile jumps up yellow. "Bags jam.": a bag wraps the sorting rollers. "Batteries burn.": a truck on fire. | "About one in five things in a recycling cart doesn't belong. Bags jam machines. Batteries start fires." |
+| Two equal towers sink: with tags −12.9 points, no tags −3.4 (Spokane study, 2020). | "What helps: a tag telling households what's wrong. In Spokane, tags like that cut contamination by 12.9 points. Without them: 3.4." |
+| "California SB 1383": a truck passes three duties: inspect every route · tell the household · keep the records. Then the inspector walks the street, cart by cart. | "In California, it's the law: inspect, tell the household, keep records. But it's still by eye, on paper, one cart at a time." |
 
 ### 3 · The idea · 0:38–0:46 · ✅ `S3-TheIdea`
 
 | On screen | Voiceover |
 |---|---|
-| A paper tag on a cart flips into a phone with the real app; the name **CurbSight** rises. | "So I asked: what if the tag could write itself from one photo, with the city's rules instead of memory? That's CurbSight." |
+| A paper tag on a cart flips into a phone with the real app; the name **CurbSight** rises. | "So I asked: what if the tag wrote itself, from one photo, using the city's rules, not memory? That's CurbSight." |
 
 ### 4 · At the cart · 0:46–1:40 · 🎥 your shot 4, then ✅ `S4-Inspect`, `S4-Resident`, `S4-CitySwitch`
 
@@ -95,33 +95,33 @@ The app clips are recorded from the real app by [`record_app.py`](record_app.py)
 
 | Time | On screen | Voiceover |
 |---|---|---|
-| 0:46–0:52 | Your shot 4 (2 s), then the app: Take photo, the result. | "Here's the same inspector with CurbSight. Open the lid, take one photo." |
-| 0:52–1:04 | The bag in its numbered box, then the city's message. | "Two detectors find the items; the city's own rules decide which are wrong, and what to do instead." |
-| 1:04–1:13 | Add an item → Glass bottles & jars. "1 wrong item" becomes "2 wrong items". | "The model isn't perfect: here, it missed the jars. So the inspector stays in charge, and adds them." |
-| 1:13–1:20 | Confirm → the notice. | "Confirm, and the notice is ready: the photo, each wrong item, the city's own fix." |
-| 1:20–1:29 | The resident's page, tapping Español. | "The resident scans the code and reads it on their phone, in their own language." |
-| 1:29–1:40 | **City switch** (a clip, or the screenshots `02-result-boise.png` and `08-result-san-francisco.png` side by side): the same photo of two jars. | "And every city is different. Same photo, two glass jars: in Boise, both are wrong; in San Francisco, both are fine. Each city is just one plain rules file." |
+| 0:46–0:52 | Your shot 4 (2 s), then the app: Take photo, the result. | "Here's the same inspector, with CurbSight. Open the lid. Take one photo." |
+| 0:52–1:04 | The bag in its numbered box, then the city's message. | "The AI spots each item, and the city's own rules decide which ones are wrong, and what to do instead. Under the hood: two open-source detectors, running on an ordinary CPU. No GPU needed." *(on screen: YOLO11s + YOLOE · ONNX Runtime on CPU · one YAML rules file per city)* |
+| 1:04–1:13 | Add an item → Glass bottles & jars. "1 wrong item" becomes "2 wrong items". | "But the AI isn't perfect: here, it missed the jars. So the inspector stays in charge, and adds them." |
+| 1:13–1:20 | Confirm → the notice. | "Confirm, and the notice is ready: the photo, each wrong item, and the city's own fix." |
+| 1:20–1:29 | The resident's page, tapping Español. | "At home, the resident scans the code, and reads it in their own language." |
+| 1:29–1:40 | **City switch** (a clip, or the screenshots `02-result-boise.png` and `08-result-san-francisco.png` side by side): the same photo of two jars. | "But every city has different rules. Same photo, two glass jars: wrong in Boise, fine in San Francisco. A new city is just one plain rules file." |
 
 ### 5 · Did it work? · 1:40–2:03 · ✅ `S5-Dashboard`
 
 | Time | On screen | Voiceover |
 |---|---|---|
-| 1:40–1:48 | The yellow **Simulated data** box, then the map; drag the week slider. | "Back at the office, every confirmed inspection lands on the city's map. This city is simulated, built to behave like the Spokane study." |
-| 1:48–1:58 | **Did the tags work?**: hold on the chart (the estimate, its range, zero on the axis). It reads −10.0 points, 95% range −16.5 to −3.8 (checked 2026-12-18). The simulation was built to have an effect, so this shows the method, not a real result. | "So a city can ask: did the tags work? Tagged routes against routes left alone: about ten points here, with an honest range." |
-| 1:58–2:03 | **SB 1383 records** → click the CSV download. | "And the records the law asks for are one click." *(cut first)* |
+| 1:40–1:48 | The yellow **Simulated data** box, then the map; drag the week slider. | "Back at the office, every confirmed inspection lands on the city's map. The data here is simulated, built to behave like the Spokane study." |
+| 1:48–1:58 | **Did the tags work?**: hold on the chart (the estimate, its range, zero on the axis). It reads −10.0 points, 95% range −16.5 to −3.8 (checked 2026-12-18). The simulation was built to have an effect, so this shows the method, not a real result. | "Now the city can finally ask: are the tags working? Tagged routes against untouched ones: about ten points less contamination, with the margin of error shown." |
+| 1:58–2:03 | **SB 1383 records** → click the CSV download. | "And the records the law asks for? One click." *(cut first)* |
 
 ### 6 · The honest part · 2:03–2:28 · ✅ `S6-HonestPart`
 
 | On screen | Voiceover |
 |---|---|
-| Towers stack up: 0.02 → 0.63 → 0.78, "Finding plastic bags in real bin footage it never trained on (mAP50)". | "The hardest part was the model. My first one scored 0.02 on real bin footage: it had learned plastic bags on grass, not in bins. Training on real bin footage took it to 0.63; a larger model to 0.78." |
-| Text: "Weak on phone photos so far → a person confirms every notice." Then "$0 · open-source models · free GPU · free hosting". | "It's still weak on phone photos, and I'd rather say so. That's exactly why a person confirms every notice. All of it is open source, built for zero dollars." |
+| Towers stack up: 0.02 → 0.63 → 0.78, "Finding plastic bags in real bin footage it never trained on (mAP50)". | "The hardest part? Teaching the AI to see inside a bin. My first model scored 0.02 out of 1. It had learned plastic bags on grass, not in bins. Real bin footage took it to 0.63. A larger model, 0.78." |
+| Text: "Weak on phone photos so far → a person confirms every notice." Then "$0 · open-source models · free GPU · free hosting". | "It's still weak on phone photos, and I'd rather say so. That's exactly why a person confirms every notice. All open source, built for zero dollars." |
 
 ### 7 · Back to the cart · 2:28–2:45 · ✅ `S7-Notice`, 🎥 your shot 5, then ✅ `S7-EndCard`
 
 | On screen | Voiceover |
 |---|---|
-| The animation: the lid closes, the notice goes on the cart. Your shot 5: you close the lid and walk away. Then the end card, the street at dusk with a tag on every cart: **CurbSight**, the live link and the GitHub link. | "Back to that cart. But now the tag names exactly what's wrong, in the resident's language, and the city can check whether it works. Tags that name the item work. CurbSight makes writing them take one photo." |
+| The animation: the lid closes, the notice goes on the cart. Your shot 5: you close the lid and walk away. Then the end card, the street at dusk with a tag on every cart: **CurbSight**, the live link and the GitHub link. | "Back to that cart. No guessing this time. The notice names exactly what's wrong, in the resident's language, and the city can see if it's working. Tags that name the item work. Now, writing one takes one photo." |
 
 ---
 

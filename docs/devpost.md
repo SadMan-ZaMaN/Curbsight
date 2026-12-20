@@ -75,10 +75,10 @@ python · fastapi · sqlite · sqlmodel · htmx · tailwindcss · jinja · leafl
 
 ## AI tools used (required in the description)
 
-Claude Code (Anthropic) was used throughout as a coding and writing assistant: code, tests, dataset scripts, documentation, and the demo video's script and graphics. Every result was run and checked, and every test was checked to fail when the code is broken on purpose. The Spanish and Chinese notice texts were written with an AI tool and haven't been checked by a native speaker.
+Claude Code (Anthropic) was used throughout as a coding and writing assistant: code, tests, dataset scripts, documentation, and the demo video's script and graphics. Every result was run and checked, and every test was checked to fail when the code is broken on purpose. The Spanish and Chinese notice texts were written with an AI tool and haven't been checked by a native speaker. The video's captions were timed with faster-whisper (OpenAI's Whisper `small.en`, run locally); the caption text is the script's. Music: "Convergence" by Scott Buckley, released under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), www.scottbuckley.com.au
 
 ## Links
 
 - Live app: https://curbsight.onrender.com
 - Code: https://github.com/SadMan-ZaMaN/Curbsight
-- Video: *(add after upload)*
+- Video: https://youtu.be/h0XHq130eD0
